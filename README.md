@@ -73,7 +73,7 @@ No demo account or live URL is configured yet. Do not share real account credent
 
 ## Deployment and submission status
 
-No production host, website URL, client repository URL, or server repository URL is configured or verified. A deployment must provide the client environment variables above, the server environment variables documented in `../server/README.md`, HTTPS BetterAuth settings, an allowed `CLIENT_ORIGIN`, and provider credentials only where the workflow needs them. Do not treat a successful local build as a deployed-site check. Admin access requires an operator-provisioned account; no admin email or password is embedded here.
+Client repository: https://github.com/Junaid-redart/bechedaw-client. Server repository: https://github.com/Junaid-redart/bechedaw-server. The client main branch has 2 honest commits (existing-project import and submission-status documentation); the assignment's 20 meaningful client commit requirement is not met. The public website and Render API are not deployed or verified. Production configuration still requires separate production MongoDB access, production BetterAuth values, a production document-encryption key, Stripe Test Mode settings, and a Gemini API key. No local isolated-test database or local secret should be reused as production configuration. Admin access requires an operator-provisioned account; no admin email or password is embedded here.
 
 ## Key npm packages
 
