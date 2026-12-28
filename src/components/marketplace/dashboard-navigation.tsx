@@ -42,8 +42,10 @@ const adminLinks = [
 export function DashboardNavigation({ role, sellerStatus }: DashboardNavigationProps) {
   const links = role === "admin"
     ? adminLinks
-    : role === "seller"
+    : role === "seller" && sellerStatus === "approved"
       ? [...sellerLinks, ...buyerLinks.slice(1)]
+      : role === "seller"
+        ? [...buyerLinks, { label: "Seller application status", href: "/dashboard/seller/status" }]
       : [
           ...buyerLinks,
           ...(sellerStatus === "pending"

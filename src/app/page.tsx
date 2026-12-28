@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, BadgeCheck, CircleDollarSign, HeartHandshake, Se
 import { Reveal } from "@/components/shared/reveal";
 import { FeaturedListings } from "@/components/marketplace/featured-listings";
 import { CategoryBrowser } from "@/components/marketplace/category-browser";
+import { CustomerTestimonials } from "@/components/marketplace/customer-testimonials";
 
 const steps = [
   {
@@ -189,6 +190,7 @@ export default function Home() {
           </Link>
         </div>
       </section>
+      <CustomerTestimonials />
     </main>
   );
 }

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --conditions=react-server --import tsx --test tests/registration-validation.test.ts",
+    "test": "node --conditions=react-server --import tsx --test tests/registration-validation.test.ts tests/header-navigation.test.ts",
     "auth:create-admin": "node --conditions=react-server --import tsx scripts/create-admin.ts"
   },
   "dependencies": {

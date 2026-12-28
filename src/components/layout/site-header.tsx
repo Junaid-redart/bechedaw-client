@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import Image from "next/image";
+import { ChevronDown, Menu, Search, X } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { getHeaderAccountRoutes } from "@/lib/site-navigation";
 
 const navigation = [
   { label: "Browse listings", href: "/browse" },
@@ -22,17 +24,24 @@ function Brand() {
   );
 }
 
+function SearchForm({ mobile = false }: { mobile?: boolean }) {
+  return (
+    <form action="/browse" className={mobile ? "header-search header-search-mobile" : "header-search"} role="search">
+      <label className="sr-only" htmlFor={mobile ? "mobile-site-search" : "site-search"}>Search listings</label>
+      <Search aria-hidden="true" size={16} />
+      <input id={mobile ? "mobile-site-search" : "site-search"} maxLength={120} name="q" placeholder="Search listings" type="search" />
+      <button aria-label="Search listings" type="submit">Search</button>
+    </form>
+  );
+}
+
 export function SiteHeader() {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
-  const dashboardHref = user?.role === "admin"
-    ? "/dashboard/admin"
-    : user?.role === "seller"
-      ? user.sellerStatus === "approved" ? "/dashboard/seller" : "/dashboard/seller/status"
-      : "/dashboard/user";
+  const { dashboardHref, approvedSeller, ordersHref, profileHref } = getHeaderAccountRoutes(user);
 
   async function handleSignOut() {
     setLogoutError("");
@@ -59,12 +68,27 @@ export function SiteHeader() {
           <Link href="/">Home</Link>
           {navigation.map((item) => <Link href={item.href} key={item.href}>{item.label}</Link>)}
         </nav>
+        <SearchForm />
         <div className="nav-actions">
           {isPending ? null : user ? (
-            <>
-              <Link className="nav-login" href={dashboardHref}>My account</Link>
-              <button className="nav-register" onClick={handleSignOut} type="button">Sign out</button>
-            </>
+            <details className="nav-account">
+              <summary aria-label={`Open account menu for ${user.name}`}>
+                <span className="nav-avatar">
+                  {user.image
+                    ? <Image alt="" height={34} src={user.image} unoptimized width={34} />
+                    : <span aria-hidden="true">{user.name.trim().slice(0, 1).toUpperCase()}</span>}
+                </span>
+                <span className="nav-account-name">{user.name}</span>
+                <ChevronDown aria-hidden="true" size={15} />
+              </summary>
+              <div className="nav-account-menu">
+                <Link href={dashboardHref}>Dashboard</Link>
+                {approvedSeller ? <Link href="/dashboard/seller/listings">My Listings</Link> : null}
+                {user.role !== "admin" ? <Link href={ordersHref}>My Orders</Link> : null}
+                {user.role !== "admin" ? <Link href={profileHref}>Profile Settings</Link> : null}
+                <button onClick={handleSignOut} type="button">Log out</button>
+              </div>
+            </details>
           ) : (
             <>
               <Link className="nav-login" href="/login">Log in</Link>
@@ -84,6 +108,7 @@ export function SiteHeader() {
         </button>
       </div>
       <nav aria-label="Mobile navigation" className="mobile-nav" data-open={menuOpen}>
+        <SearchForm mobile />
         <Link href="/" onClick={() => setMenuOpen(false)}>Home</Link>
         {navigation.map((item) => (
           <Link href={item.href} key={item.href} onClick={() => setMenuOpen(false)}>{item.label}</Link>
@@ -91,8 +116,11 @@ export function SiteHeader() {
         <div className="mobile-account-links">
           {user ? (
             <>
-              <Link href={dashboardHref} onClick={() => setMenuOpen(false)}>My account</Link>
-              <button className="nav-login" onClick={handleSignOut} type="button">Sign out</button>
+              <Link href={dashboardHref} onClick={() => setMenuOpen(false)}>Dashboard</Link>
+              {approvedSeller ? <Link href="/dashboard/seller/listings" onClick={() => setMenuOpen(false)}>My Listings</Link> : null}
+              {user.role !== "admin" ? <Link href={ordersHref} onClick={() => setMenuOpen(false)}>My Orders</Link> : null}
+              {user.role !== "admin" ? <Link href={profileHref} onClick={() => setMenuOpen(false)}>Profile Settings</Link> : null}
+              <button className="nav-login" onClick={handleSignOut} type="button">Log out</button>
             </>
           ) : isPending ? null : (
             <>
