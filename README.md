@@ -16,9 +16,9 @@ The client is a responsive Next.js App Router application using TypeScript, Tail
 
 - **Live URL:** Not deployed.
 - **Test credentials:** None configured. Admin setup is local and operator-controlled; no credentials are checked in.
-- **Git/commit history:** The public `main` branch is at 3 genuine commits after this status update. The PDF requires 20 meaningful client commits; that threshold is not met.
+- **Git/commit history:** The public `main` branch is at 6 genuine commits after this status update. The PDF requires 20 meaningful client commits; that threshold is not met.
 - **Implemented:** Responsive public layout; BetterAuth registration/login/logout/session integration; buyer/seller role selection and protected pages; seller application status; browse/category/detail pages; seller listing management; admin category/listing/order/review/user/seller moderation; server-backed search; buyer wishlist, orders, in-app order notifications, Stripe checkout handoff, buyer/seller payment history, admin transaction management/refunds, buyer/seller/admin dashboards, analytics, Gemini shopping assistant, and profile settings. Earlier authenticated marketplace workflows were verified against MongoDB Atlas; Stripe Test Mode checkout, webhook, and refund flows were externally verified.
-- **Locally verified in the latest run:** Client tests (3 passed), ESLint, standalone TypeScript check, and production build passed; offline production dependency audit reported zero vulnerabilities. Firefox is installed, but Playwright, Puppeteer, Selenium WebDriver, and geckodriver are unavailable, so authenticated browser and responsive visual checks were not performed. Gemini live-provider verification is pending because no server key is configured.
+- **Locally verified in the latest run (2026-12-29):** Client tests (6 passed), ESLint, standalone TypeScript check, and production build passed; offline production dependency audit reported zero vulnerabilities. Header search/account menu and custom 404 compile in the production build. Authenticated browser and responsive visual checks were not performed. Gemini live-provider verification is pending because no server key is configured.
 - **Pending:** Authenticated visual browser/responsive review and separate email/push notifications. The private GridFS upload/download flow was verified end-to-end against the isolated test database through authenticated API requests.
 
 ## Local development
@@ -31,7 +31,7 @@ npm run dev
 
 Configure `NEXT_PUBLIC_API_BASE_URL`, `BETTER_AUTH_URL`, a private random `BETTER_AUTH_SECRET` (minimum 32 characters), and the same `MONGODB_URI`/`MONGODB_DB_NAME` used by the API. BetterAuth and the API must connect to the same database. `NEXT_PUBLIC_API_BASE_URL` is an endpoint, not a credential. Run MongoDB and the server separately; see `../server/README.md`.
 
-The client environment template uses placeholder values only. Configure `NEXT_PUBLIC_API_BASE_URL` for the API endpoint, `BETTER_AUTH_URL` for the client origin, and the server-side `BETTER_AUTH_SECRET`, `MONGODB_URI`, and `MONGODB_DB_NAME` for BetterAuth. Those secrets/settings must never use a `NEXT_PUBLIC_` prefix. Do not place Stripe or Gemini credentials in the client environment.
+The client environment template uses placeholder values only. Configure `NEXT_PUBLIC_API_BASE_URL` for the API endpoint, `BETTER_AUTH_URL` for the client origin, and the server-side `BETTER_AUTH_SECRET`, `MONGODB_URI`, and `MONGODB_DB_NAME` for BetterAuth. The Next.js server uses MongoDB directly for BetterAuth; it cannot be omitted from the Vercel server environment in the current architecture. Those secrets/settings must never use a `NEXT_PUBLIC_` prefix. Do not place Stripe or Gemini credentials in the client environment.
 
 From the project root, `.\scripts\configure-atlas.ps1` can securely prompt for an Atlas URI, ping it before writing configuration, generate local secrets, and create both ignored env files. It refuses to overwrite existing env files.
 
@@ -73,7 +73,7 @@ No demo account or live URL is configured yet. Do not share real account credent
 
 ## Deployment and submission status
 
-Client repository: https://github.com/Junaid-redart/bechedaw-client. Server repository: https://github.com/Junaid-redart/bechedaw-server. The client main branch has 3 honest commits after this documentation update; the assignment's 20 meaningful client commit requirement is not met. The public website and Render API are not deployed or verified. Production configuration still requires separate production MongoDB access, production BetterAuth values, a production document-encryption key, Stripe Test Mode settings, and a Gemini API key. No local isolated-test database or local secret should be reused as production configuration. Admin access requires an operator-provisioned account; no admin email or password is embedded here.
+Client repository: https://github.com/Junaid-redart/bechedaw-client. Server repository: https://github.com/Junaid-redart/bechedaw-server. The client main branch has 6 honest commits after this documentation update; the assignment's 20 meaningful client commit requirement is not met. The public website and Render API are not deployed or verified. Production configuration still requires separate production MongoDB access, production BetterAuth values, a production document-encryption key, Stripe Test Mode settings, and a Gemini API key. No local isolated-test database or local secret should be reused as production configuration. Admin access requires an operator-provisioned account; no admin email or password is embedded here.
 
 ## Key npm packages
 
