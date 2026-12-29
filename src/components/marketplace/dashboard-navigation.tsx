@@ -1,63 +1,61 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+import { getActiveDashboardHref, getDashboardNavigation } from "@/lib/dashboard-navigation-model";
 
 type DashboardNavigationProps = {
   role: string;
   sellerStatus?: string;
 };
 
-const buyerLinks = [
-  { label: "Buyer overview", href: "/dashboard/user" },
-  { label: "Notifications", href: "/dashboard/notifications" },
-  { label: "Orders", href: "/dashboard/user/orders" },
-  { label: "Payments", href: "/dashboard/user/payments" },
-  { label: "Reviews", href: "/dashboard/user/reviews" },
-  { label: "Shopping assistant", href: "/dashboard/user/assistant" },
-  { label: "Wishlist", href: "/dashboard/user/wishlist" },
-  { label: "Profile", href: "/dashboard/user/profile" },
-];
-
-const sellerLinks = [
-  { label: "Seller overview", href: "/dashboard/seller" },
-  { label: "Notifications", href: "/dashboard/notifications" },
-  { label: "Listings", href: "/dashboard/seller/listings" },
-  { label: "Create listing", href: "/dashboard/seller/listings/create" },
-  { label: "Sales and orders", href: "/dashboard/seller/sales" },
-  { label: "Payments", href: "/dashboard/seller/payments" },
-  { label: "Purchases", href: "/dashboard/seller/purchases" },
-  { label: "Seller profile", href: "/dashboard/seller/profile" },
-];
-
-const adminLinks = [
-  { label: "Admin overview", href: "/dashboard/admin" },
-  { label: "Notifications", href: "/dashboard/notifications" },
-  { label: "Listings", href: "/dashboard/admin/listings" },
-  { label: "Orders", href: "/dashboard/admin/orders" },
-  { label: "Categories", href: "/dashboard/admin/categories" },
-  { label: "Reviews", href: "/dashboard/admin/reviews" },
-  { label: "Users", href: "/dashboard/admin/users" },
-  { label: "Sellers", href: "/dashboard/admin/sellers" },
-  { label: "Transactions", href: "/dashboard/admin/transactions" },
-];
-
 export function DashboardNavigation({ role, sellerStatus }: DashboardNavigationProps) {
-  const links = role === "admin"
-    ? adminLinks
-    : role === "seller" && sellerStatus === "approved"
-      ? [...sellerLinks, ...buyerLinks.slice(1)]
-      : role === "seller"
-        ? [...buyerLinks, { label: "Seller application status", href: "/dashboard/seller/status" }]
-      : [
-          ...buyerLinks,
-          ...(sellerStatus === "pending"
-            ? [{ label: "Seller application status", href: "/dashboard/seller/status" }]
-            : [{ label: "Become a seller", href: "/dashboard/user/become-seller" }]),
-        ];
+  const pathname = usePathname();
+  const [isOpen, setIsOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const links = getDashboardNavigation(role, sellerStatus);
+  const activeHref = getActiveDashboardHref(pathname, links);
+
+  function handleNavigationKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape" && isOpen) {
+      setIsOpen(false);
+      toggleRef.current?.focus();
+    }
+  }
 
   return (
-    <aside aria-label="Dashboard sidebar" className="dashboard-sidebar">
-      <p className="dashboard-sidebar-label">Workspace</p>
-      <nav aria-label="Dashboard navigation" className="dashboard-sidebar-links">
-        {links.map(({ label, href }) => <Link href={href} key={href}>{label}</Link>)}
+    <aside aria-label="Dashboard sidebar" className="dashboard-sidebar" onKeyDown={handleNavigationKeyDown}>
+      <div className="dashboard-sidebar-heading">
+        <p className="dashboard-sidebar-label">Workspace</p>
+        <button
+          aria-controls="dashboard-navigation-links"
+          aria-expanded={isOpen}
+          className="dashboard-sidebar-toggle"
+          onClick={() => setIsOpen((current) => !current)}
+          ref={toggleRef}
+          type="button"
+        >
+          {isOpen ? "Close menu" : "Open menu"}
+        </button>
+      </div>
+      <nav
+        aria-label="Dashboard navigation"
+        className="dashboard-sidebar-links"
+        data-open={isOpen}
+        id="dashboard-navigation-links"
+      >
+        {links.map(({ label, href }) => (
+          <Link
+            aria-current={activeHref === href ? "page" : undefined}
+            className={activeHref === href ? "dashboard-nav-link dashboard-nav-link-active" : "dashboard-nav-link"}
+            href={href}
+            key={href}
+            onClick={() => setIsOpen(false)}
+          >
+            {label}
+          </Link>
+        ))}
       </nav>
     </aside>
   );
