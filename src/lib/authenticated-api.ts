@@ -1,6 +1,7 @@
 "use client";
 
 import { authClient } from "./auth-client";
+import { parseApiResponsePayload } from "./api-response";
 
 type ApiErrorResponse = {
   message?: string;
@@ -45,7 +46,9 @@ export async function authenticatedApiRequest<T>(
       signal: requestController.signal,
       cache: "no-store",
     });
-    if (response.status !== 204) payload = await response.json() as ApiErrorResponse & T;
+    if (response.status !== 204) {
+      payload = parseApiResponsePayload(await response.text()) as (ApiErrorResponse & T) | undefined;
+    }
   } catch (error) {
     if (timedOut) throw new Error("The request took too long. Please try again.");
     throw error;
@@ -57,6 +60,9 @@ export async function authenticatedApiRequest<T>(
   if (response.status === 204) return undefined as T;
   if (!response.ok) {
     throw new Error(payload?.message || "The API request could not be completed.");
+  }
+  if (payload === undefined) {
+    throw new Error("The API returned an unreadable response. Please try again.");
   }
 
   return payload as T;
