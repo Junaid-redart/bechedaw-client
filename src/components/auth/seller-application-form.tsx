@@ -1,7 +1,14 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
+import {
+  formatSellerDocumentSize,
+  MAX_SELLER_DOCUMENT_BYTES,
+  submitSellerApplication,
+  validateSellerDocumentFile,
+  type SellerApplicationStep,
+} from "@/lib/seller-application-model";
 
 type SellerApplication = {
   status: "pending" | "approved" | "rejected";
@@ -17,8 +24,9 @@ export function SellerApplicationForm() {
   const [businessDescription, setBusinessDescription] = useState("");
   const [identityDocument, setIdentityDocument] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStep, setSubmitStep] = useState<SellerApplicationStep | null>(null);
   const [error, setError] = useState("");
+  const documentInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -51,43 +59,45 @@ export function SellerApplicationForm() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    if (!identityDocument) {
-      setError("Choose a PDF, JPG, or PNG identity document before submitting.");
+    const validation = validateSellerDocumentFile(identityDocument);
+    if (!validation.valid) {
+      setError(validation.message);
       return;
     }
-    if (!["application/pdf", "image/jpeg", "image/png"].includes(identityDocument.type)) {
-      setError("The selected document must be a PDF, JPG, or PNG file.");
-      return;
-    }
-    if (identityDocument.size > 5 * 1024 * 1024) {
-      setError("The identity document must be 5 MB or smaller.");
-      return;
-    }
-    setIsSubmitting(true);
+    if (!identityDocument) return;
 
     try {
-      await authenticatedApiRequest("/auth/seller-application/document", {
-        method: "POST",
-        headers: { "Content-Type": identityDocument.type },
-        body: identityDocument,
-      });
-      const result = await authenticatedApiRequest<{ application: SellerApplication }>(
-        "/auth/seller-application",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            businessName: businessName.trim(),
-            businessDescription: businessDescription.trim(),
-          }),
-        },
+      const result = await submitSellerApplication<{ application: SellerApplication }>(
+        identityDocument,
+        businessName,
+        businessDescription,
+        authenticatedApiRequest,
+        setSubmitStep,
       );
       setApplication(result.application);
       setIdentityDocument(null);
+      if (documentInputRef.current) documentInputRef.current.value = "";
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "The application could not be submitted.");
     } finally {
-      setIsSubmitting(false);
+      setSubmitStep(null);
     }
+  }
+
+  function handleDocumentChange(file: File | null) {
+    setError("");
+    const validation = validateSellerDocumentFile(file);
+    if (!validation.valid) {
+      setIdentityDocument(null);
+      if (file) setError(validation.message);
+      return;
+    }
+    setIdentityDocument(file);
+  }
+
+  function clearDocument() {
+    setIdentityDocument(null);
+    if (documentInputRef.current) documentInputRef.current.value = "";
   }
 
   if (isLoading) {
@@ -138,15 +148,27 @@ export function SellerApplicationForm() {
         <input
           accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
           id="application-nid"
-          onChange={(event) => setIdentityDocument(event.target.files?.[0] ?? null)}
+          onChange={(event) => handleDocumentChange(event.target.files?.[0] ?? null)}
+          ref={documentInputRef}
           required
           type="file"
         />
-        <small>PDF, JPG, or PNG; maximum 5 MB. The file is encrypted in private server storage and visible only to administrators reviewing the application.</small>
+        <small>PDF, JPG, or PNG; maximum {formatSellerDocumentSize(MAX_SELLER_DOCUMENT_BYTES)}. The server validates the file and stores it encrypted in private storage for administrator review.</small>
       </label>
+      {identityDocument ? (
+        <div className="seller-document-selection">
+          <span><strong>{identityDocument.name}</strong><small>{formatSellerDocumentSize(identityDocument.size)} · {identityDocument.type}</small></span>
+          <button className="text-link" disabled={submitStep !== null} onClick={clearDocument} type="button">Remove file</button>
+        </div>
+      ) : null}
       {error ? <p aria-live="polite" className="auth-message auth-message-error">{error}</p> : null}
-      <button className="auth-submit" disabled={isSubmitting} type="submit">
-        {isSubmitting ? "Submitting…" : "Submit for review"}
+      {submitStep ? (
+        <p aria-live="polite" className="seller-upload-progress" role="status">
+          {submitStep === "uploading" ? "Uploading your document securely…" : "Document uploaded. Submitting your application…"}
+        </p>
+      ) : null}
+      <button className="auth-submit" disabled={submitStep !== null} type="submit">
+        {submitStep === "uploading" ? "Uploading document…" : submitStep === "submitting" ? "Submitting application…" : "Submit for review"}
       </button>
     </form>
   );
