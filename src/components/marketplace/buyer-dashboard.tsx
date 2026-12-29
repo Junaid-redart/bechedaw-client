@@ -80,8 +80,16 @@ export function BuyerDashboard() {
           <strong>{formatPrice(overview.totalAmountSpent)}</strong>
           <small>Based on server-verified successful payments.</small>
         </article>
-        <article className="dashboard-stat"><span>Saved listings</span><strong>{overview.wishlistCount}</strong></article>
+        <Link aria-label={`Open wishlist, ${overview.wishlistCount} saved listings`} className="dashboard-stat dashboard-stat-link" href="/dashboard/user/wishlist">
+          <span>Saved listings</span><strong>{overview.wishlistCount}</strong><small>Open your wishlist</small>
+        </Link>
       </div>
+
+      <nav aria-label="Buyer account shortcuts" className="dashboard-shortcuts">
+        <Link href="/dashboard/user/orders">View all orders</Link>
+        <Link href="/dashboard/user/profile">Manage profile</Link>
+        <Link href="/dashboard/user/wishlist">Open wishlist</Link>
+      </nav>
 
 
       <section className="dashboard-panel">

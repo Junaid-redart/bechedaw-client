@@ -16,6 +16,10 @@ export interface DashboardChartSeries {
   formatValue?: (value: number) => string;
 }
 
+export function isDashboardChartEmpty(rows: DashboardMonthMetric[], series: DashboardChartSeries[]): boolean {
+  return rows.length === 0 || rows.every((row) => series.every(({ key }) => row[key] === 0));
+}
+
 export function DashboardMonthlyChart({
   title,
   rows,
@@ -25,7 +29,7 @@ export function DashboardMonthlyChart({
   rows: DashboardMonthMetric[];
   series: DashboardChartSeries[];
 }) {
-  if (rows.length === 0 || rows.every((row) => series.every(({ key }) => row[key] === 0))) {
+  if (isDashboardChartEmpty(rows, series)) {
     return (
       <div className="dashboard-chart-empty">
         <p>No activity in this period yet.</p>
