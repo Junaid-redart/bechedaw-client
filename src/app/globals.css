@@ -1336,8 +1336,10 @@ textarea {
 
   .menu-toggle {
     display: grid;
+    flex: 0 0 40px;
     width: 40px;
     height: 40px;
+    min-width: 40px;
     place-items: center;
     border: 1px solid var(--line);
     border-radius: 8px;
@@ -1459,17 +1461,20 @@ textarea {
 
   .nav-shell {
     position: relative;
-    width: calc(100vw - 32px);
+    width: calc(100% - 32px);
     min-width: 0;
+    gap: 12px;
   }
 
   .menu-toggle {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    display: grid;
-    flex: 0 0 40px;
-    transform: translateY(-50%);
+    position: static;
+    margin-left: auto;
+    transform: none;
+  }
+
+  .brand {
+    min-width: 0;
+    gap: 8px;
   }
 
   .top-note {

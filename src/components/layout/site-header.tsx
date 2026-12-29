@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronDown, Menu, Search, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { getHeaderAccountRoutes } from "@/lib/site-navigation";
@@ -39,6 +39,7 @@ export function SiteHeader() {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
   const { dashboardHref, approvedSeller, ordersHref, profileHref } = getHeaderAccountRoutes(user);
@@ -98,16 +99,29 @@ export function SiteHeader() {
           {logoutError ? <p aria-live="polite" className="nav-logout-error">{logoutError}</p> : null}
         </div>
         <button
+          aria-controls="site-mobile-navigation"
           aria-expanded={menuOpen}
           aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
           className="menu-toggle"
           onClick={() => setMenuOpen((open) => !open)}
+          ref={menuToggleRef}
           type="button"
         >
           {menuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
-      <nav aria-label="Mobile navigation" className="mobile-nav" data-open={menuOpen}>
+      <nav
+        aria-label="Mobile navigation"
+        className="mobile-nav"
+        data-open={menuOpen}
+        id="site-mobile-navigation"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && menuOpen) {
+            setMenuOpen(false);
+            menuToggleRef.current?.focus();
+          }
+        }}
+      >
         <SearchForm mobile />
         <Link href="/" onClick={() => setMenuOpen(false)}>Home</Link>
         {navigation.map((item) => (
