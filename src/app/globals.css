@@ -2147,6 +2147,44 @@ textarea {
   object-fit: cover;
 }
 
+.market-detail-gallery {
+  min-width: 0;
+}
+
+.market-detail-thumbnails {
+  display: flex;
+  gap: 9px;
+  margin-top: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+}
+
+.market-detail-thumbnail {
+  position: relative;
+  width: 70px;
+  height: 62px;
+  flex: 0 0 70px;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 7px;
+  background: #edf0e9;
+  cursor: pointer;
+}
+
+.market-detail-thumbnail[aria-pressed="true"] {
+  border-color: var(--forest);
+}
+
+.market-detail-thumbnail:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.market-detail-thumbnail img {
+  object-fit: cover;
+}
+
 .market-detail-copy h1 {
   margin: 5px 0 12px;
 }

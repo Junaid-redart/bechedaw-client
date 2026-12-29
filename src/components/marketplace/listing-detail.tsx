@@ -6,6 +6,7 @@ import { ArrowLeft, Eye, MapPin, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatPrice } from "./listing-card";
 import { publicApiRequest } from "@/lib/public-api";
+import { getListingGallery } from "@/lib/listing-gallery-model";
 import type { MarketplaceListing } from "@/lib/marketplace-types";
 import { BuyNowPanel } from "./buy-now-panel";
 
@@ -18,6 +19,7 @@ const conditionLabels: Record<MarketplaceListing["condition"], string> = {
 
 export function ListingDetail({ listingId }: { listingId: string }) {
   const [listing, setListing] = useState<MarketplaceListing | null>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -71,16 +73,36 @@ export function ListingDetail({ listingId }: { listingId: string }) {
     );
   }
 
+  const gallery = getListingGallery(listing.images, selectedImage ? listing.images.indexOf(selectedImage) : 0);
+
   return (
     <main className="page-shell container-shell">
       <Link className="market-back-link" href="/browse"><ArrowLeft aria-hidden="true" size={16} /> Back to listings</Link>
       <article className="market-detail">
-        <div className="market-detail-image">
-          {listing.images[0] ? (
-            <Image alt={listing.title} fill priority sizes="(max-width: 760px) 100vw, 55vw" src={listing.images[0]} unoptimized />
+        <div className="market-detail-gallery">
+          <div aria-label={gallery.activeImage ? `Listing photo ${gallery.activeIndex + 1} of ${gallery.images.length}` : "No listing photos"} className="market-detail-image">
+          {gallery.activeImage ? (
+            <Image alt={`${listing.title}, photo ${gallery.activeIndex + 1} of ${gallery.images.length}`} fill priority sizes="(max-width: 760px) 100vw, 55vw" src={gallery.activeImage} unoptimized />
           ) : (
             <span className="market-image-placeholder">Photo unavailable</span>
           )}
+          </div>
+          {gallery.images.length > 1 ? (
+            <div aria-label="Listing photos" className="market-detail-thumbnails" role="group">
+              {gallery.images.map((image, index) => (
+                <button
+                  aria-label={`Show photo ${index + 1} of ${gallery.images.length}`}
+                  aria-pressed={index === gallery.activeIndex}
+                  className="market-detail-thumbnail"
+                  key={`${image}-${index}`}
+                  onClick={() => setSelectedImage(image)}
+                  type="button"
+                >
+                  <Image alt="" fill sizes="72px" src={image} unoptimized />
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
         <div className="market-detail-copy">
           <p className="eyebrow">{listing.category?.name ?? "Community listing"} · {conditionLabels[listing.condition]}</p>
