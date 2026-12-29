@@ -5,3 +5,10 @@ export function getSellerListingsRequestPath(page: number): string {
   const params = new URLSearchParams({ page: String(safePage), limit: String(SELLER_LISTING_PAGE_SIZE), status: "all" });
   return `/listings/seller/mine?${params.toString()}`;
 }
+
+export function formatSellerListingDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : new Intl.DateTimeFormat("en-BD", { dateStyle: "medium" }).format(date);
+}

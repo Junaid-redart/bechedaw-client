@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
 import type { PaginatedListings } from "@/lib/marketplace-types";
-import { getSellerListingsRequestPath } from "@/lib/seller-listings-model";
+import { formatSellerListingDate, getSellerListingsRequestPath } from "@/lib/seller-listings-model";
 import { formatPrice } from "./listing-card";
 
 const statusLabels: Record<string, string> = {
@@ -98,7 +98,7 @@ export function SellerListings() {
               <div className="market-management-copy">
                 <span className={`market-status market-status-${listing.status}`}>{statusLabels[listing.status] ?? listing.status}</span>
                 <h3>{listing.title}</h3>
-                <p>{formatPrice(listing.price)} · {listing.category?.name ?? "Category unavailable"} · {listing.views.toLocaleString()} views</p>
+                <p>{formatPrice(listing.price)} · {listing.category?.name ?? "Category unavailable"} · {listing.views.toLocaleString()} views · Listed {formatSellerListingDate(listing.createdAt)}</p>
                 {listing.status === "rejected" ? <small>This listing was not approved. Update it and submit it for review again.</small> : null}
                 {listing.status === "pending" ? <small>It will appear publicly only after admin approval.</small> : null}
               </div>
