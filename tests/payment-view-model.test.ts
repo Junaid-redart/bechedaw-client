@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getAdminPaymentDetailRows } from "../src/lib/payment-view-model";
+import { getAdminPaymentDetailRows, getAdminTransactionsRequestPath } from "../src/lib/payment-view-model";
 import type { PaymentTransaction } from "../src/lib/payment-types";
 
 const payment: PaymentTransaction = {
@@ -59,4 +59,15 @@ test("admin payment details mark unavailable order data and invalid dates safely
   assert.equal(details["Order status"], "Order unavailable");
   assert.equal(details.Created, "Date unavailable");
   assert.equal("Refund status" in details, false);
+});
+
+test("admin transaction search requests a bounded backend page with active filters", () => {
+  assert.equal(
+    getAdminTransactionsRequestPath(2, "paid", " cs_test_123 "),
+    "/payments/admin?page=2&limit=20&status=paid&search=cs_test_123",
+  );
+  assert.equal(
+    getAdminTransactionsRequestPath(0, "all", "  "),
+    "/payments/admin?page=1&limit=20",
+  );
 });

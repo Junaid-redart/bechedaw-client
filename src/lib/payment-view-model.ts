@@ -1,8 +1,22 @@
-import type { PaymentTransaction } from "./payment-types";
+import type { PaymentRecordStatus, PaymentTransaction } from "./payment-types";
+
+export const ADMIN_PAYMENT_PAGE_SIZE = 20;
 
 export interface PaymentDetailRow {
   label: string;
   value: string;
+}
+
+export function getAdminTransactionsRequestPath(
+  page: number,
+  status: "all" | PaymentRecordStatus,
+  search: string,
+): string {
+  const safePage = Number.isSafeInteger(page) && page > 0 ? page : 1;
+  const params = new URLSearchParams({ page: String(safePage), limit: String(ADMIN_PAYMENT_PAGE_SIZE) });
+  if (status !== "all") params.set("status", status);
+  if (search.trim()) params.set("search", search.trim());
+  return `/payments/admin?${params.toString()}`;
 }
 
 const paymentStatusLabels: Record<PaymentTransaction["status"], string> = {

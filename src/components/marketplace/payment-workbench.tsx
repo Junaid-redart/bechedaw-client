@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
 import type { PaymentRecordStatus, PaymentTransaction } from "@/lib/payment-types";
-import { getAdminPaymentDetailRows } from "@/lib/payment-view-model";
+import { getAdminPaymentDetailRows, getAdminTransactionsRequestPath } from "@/lib/payment-view-model";
 
 const paymentStatusLabels: Record<PaymentRecordStatus, string> = {
   pending: "Awaiting confirmation",
@@ -157,7 +157,16 @@ export function PaymentDetails({ paymentId }: { paymentId: string }) {
 }
 
 export function AdminTransactions() {
-  const [transactions, setTransactions] = useState<PaymentTransaction[] | null>(null);
+  const [result, setResult] = useState<{
+    items: PaymentTransaction[];
+    pagination: {
+      page: number;
+      totalPages: number;
+      total: number;
+      hasPreviousPage: boolean;
+      hasNextPage: boolean;
+    };
+  } | null>(null);
   const [status, setStatus] = useState<"all" | PaymentRecordStatus>("all");
   const [search, setSearch] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
@@ -171,27 +180,30 @@ export function AdminTransactions() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let active = true;
-    const parameters = new URLSearchParams();
-    if (status !== "all") {
-      parameters.set("status", status);
-    }
-    if (activeSearch) {
-      parameters.set("search", activeSearch);
-    }
-    const suffix = parameters.size ? `?${parameters.toString()}` : "";
-    authenticatedApiRequest<{ items: PaymentTransaction[] }>(`/payments/admin${suffix}`)
-      .then(({ items }) => {
+    authenticatedApiRequest<{
+      items: PaymentTransaction[];
+      pagination: {
+        page: number;
+        totalPages: number;
+        total: number;
+        hasPreviousPage: boolean;
+        hasNextPage: boolean;
+      };
+    }>(getAdminTransactionsRequestPath(page, status, activeSearch))
+      .then((nextResult) => {
         if (active) {
-          setTransactions(items);
+          setResult(nextResult);
+          if (nextResult.pagination.page !== page) setPage(nextResult.pagination.page);
           setError("");
         }
       })
       .catch((requestError: unknown) => {
         if (active) {
-          setTransactions(null);
+          setResult(null);
           setError(requestError instanceof Error ? requestError.message : "Transactions could not be loaded.");
         }
       })
@@ -203,7 +215,7 @@ export function AdminTransactions() {
     return () => {
       active = false;
     };
-  }, [activeSearch, refreshKey, status]);
+  }, [activeSearch, page, refreshKey, status]);
 
   useEffect(() => {
     if (!selectedPaymentId) {
@@ -245,7 +257,9 @@ export function AdminTransactions() {
         payment: PaymentTransaction;
         refundStatus: string;
       }>(`/payments/admin/${encodeURIComponent(payment.id)}/refund`, { method: "POST" });
-      setTransactions((current) => current?.map((record) => record.id === updated.id ? updated : record) ?? null);
+      setResult((current) => current
+        ? { ...current, items: current.items.map((record) => record.id === updated.id ? updated : record) }
+        : null);
       setSelectedPayment((current) => current?.id === updated.id ? updated : current);
       setNotice(refundStatus === "succeeded"
         ? "Test refund completed and recorded."
@@ -262,6 +276,7 @@ export function AdminTransactions() {
       <form className="market-manager-heading" onSubmit={(event) => {
         event.preventDefault();
         setIsLoading(true);
+        setPage(1);
         setActiveSearch(search.trim());
         setRefreshKey((current) => current + 1);
       }}>
@@ -273,6 +288,7 @@ export function AdminTransactions() {
           <span>Payment status</span>
           <select onChange={(event) => {
             setIsLoading(true);
+            setPage(1);
             setStatus(event.target.value as "all" | PaymentRecordStatus);
           }} value={status}>
             <option value="all">All statuses</option>
@@ -290,9 +306,9 @@ export function AdminTransactions() {
         <div aria-label="Loading transactions" className="dashboard-order-list">
           {Array.from({ length: 3 }, (_, index) => <div aria-hidden="true" className="dashboard-order-skeleton" key={index} />)}
         </div>
-      ) : transactions?.length ? (
+      ) : result?.items.length ? (
         <div className="order-list">
-          {transactions.map((payment) => (
+          {result.items.map((payment) => (
             <div className="admin-transaction-entry" key={payment.id}>
             <article className="order-list-card">
               <span className="order-list-copy">
@@ -357,6 +373,23 @@ export function AdminTransactions() {
             ) : null}
             </div>
           ))}
+          {result.pagination.totalPages > 1 ? (
+            <nav aria-label="Admin transaction pages" className="market-pagination">
+              <button
+                className="market-action"
+                disabled={!result.pagination.hasPreviousPage}
+                onClick={() => { setIsLoading(true); setPage((current) => current - 1); }}
+                type="button"
+              >Previous</button>
+              <span>Page {result.pagination.page} of {result.pagination.totalPages} · {result.pagination.total} transactions</span>
+              <button
+                className="market-action"
+                disabled={!result.pagination.hasNextPage}
+                onClick={() => { setIsLoading(true); setPage((current) => current + 1); }}
+                type="button"
+              >Next</button>
+            </nav>
+          ) : null}
         </div>
       ) : !error ? (
         <div className="inventory-empty">
