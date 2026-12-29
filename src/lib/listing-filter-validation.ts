@@ -7,3 +7,9 @@ export function getListingPriceRangeError(minPrice: string, maxPrice: string): s
   }
   return minimum > maximum ? "Minimum price cannot be greater than maximum price." : null;
 }
+
+export function hasAppliedListingFilters(searchKey: string, initialCategoryId?: string): boolean {
+  const params = new URLSearchParams(searchKey);
+  params.delete("page");
+  return Boolean(initialCategoryId) || params.size > 0;
+}

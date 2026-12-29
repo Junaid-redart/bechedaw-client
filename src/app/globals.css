@@ -1638,6 +1638,13 @@ textarea {
   top: 20px;
 }
 
+.market-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 16px;
+}
+
 .market-filter-heading,
 .market-results-heading,
 .market-manager-heading,

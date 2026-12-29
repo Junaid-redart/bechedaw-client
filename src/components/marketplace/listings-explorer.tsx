@@ -6,7 +6,7 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import { ListingCard, ListingCardSkeleton } from "./listing-card";
 import { publicApiRequest } from "@/lib/public-api";
 import type { MarketplaceCategory, PaginatedListings } from "@/lib/marketplace-types";
-import { getListingPriceRangeError } from "@/lib/listing-filter-validation";
+import { getListingPriceRangeError, hasAppliedListingFilters } from "@/lib/listing-filter-validation";
 
 type Props = {
   initialCategoryId?: string;
@@ -70,6 +70,7 @@ function ListingsExplorerContent({
   const [filterError, setFilterError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   const searchKey = initialSearchKey;
+  const hasAppliedFilters = hasAppliedListingFilters(searchKey, initialCategoryId);
 
   useEffect(() => {
     let active = true;
@@ -254,7 +255,10 @@ function ListingsExplorerContent({
           </label>
         </div>
         {filterError ? <p className="market-message market-message-error" role="alert">{filterError}</p> : null}
-        <button className="market-action market-action-primary" type="submit">Apply filters</button>
+        <div className="market-filter-actions">
+          <button className="market-action market-action-primary" type="submit">Apply filters</button>
+          {hasAppliedFilters ? <button className="market-action" onClick={clearFilters} type="button">Clear filters</button> : null}
+        </div>
       </form>
 
       <section aria-live="polite" className="market-results">
@@ -280,7 +284,6 @@ function ListingsExplorerContent({
             <div className="empty-mark"><Search aria-hidden="true" size={21} /></div>
             <p className="empty-title">No listings match just yet.</p>
             <p className="empty-copy">Try adjusting your search, or check back as more approved finds are added.</p>
-            <button className="market-action" onClick={clearFilters} type="button">Clear filters</button>
           </div>
         ) : (
           <>
