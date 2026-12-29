@@ -6,14 +6,16 @@ import { useEffect, useState } from "react";
 import { ListingCard, ListingCardSkeleton } from "./listing-card";
 import { publicApiRequest } from "@/lib/public-api";
 import type { PaginatedListings } from "@/lib/marketplace-types";
+import { fetchHomepageListings } from "@/lib/homepage-listings";
 
 export function FeaturedListings() {
   const [result, setResult] = useState<PaginatedListings | null>(null);
   const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let active = true;
-    publicApiRequest<PaginatedListings>("/listings?featured=true&limit=4")
+    fetchHomepageListings((path) => publicApiRequest<PaginatedListings>(path))
       .then((response) => {
         if (active) {
           setResult(response);
@@ -27,10 +29,19 @@ export function FeaturedListings() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [retryKey]);
 
   if (error) {
-    return <div className="market-message market-message-error" role="alert">{error}</div>;
+    return (
+      <div className="market-message market-message-error" role="alert">
+        <span>{error}</span>
+        <button className="market-action" onClick={() => {
+          setResult(null);
+          setError("");
+          setRetryKey((key) => key + 1);
+        }} type="button">Try again</button>
+      </div>
+    );
   }
 
   if (!result) {
@@ -45,8 +56,8 @@ export function FeaturedListings() {
     return (
       <div className="inventory-empty">
         <div className="empty-mark"><Search aria-hidden="true" size={21} /></div>
-        <p className="empty-title">No featured listings yet.</p>
-        <p className="empty-copy">Approved community finds will appear here when the admin features them.</p>
+        <p className="empty-title">No approved listings available yet.</p>
+        <p className="empty-copy">New listings will appear here after they are approved by the marketplace team.</p>
         <Link className="market-action" href="/browse">Browse approved listings</Link>
       </div>
     );

@@ -1964,6 +1964,15 @@ textarea {
   letter-spacing: -0.03em;
 }
 
+.market-listing-seller {
+  overflow: hidden;
+  margin: -5px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .market-listing-footer {
   padding-top: 10px;
   border-top: 1px solid #f0efe8;

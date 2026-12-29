@@ -49,6 +49,9 @@ export function ListingCard({ listing }: { listing: MarketplaceListing }) {
         <h3><Link href={`/listings/${listing.id}`}>{listing.title}</Link></h3>
         <p className="market-listing-description">{listing.description}</p>
         <p className="market-listing-price">{formatPrice(listing.price)}</p>
+        {listing.seller ? (
+          <p className="market-listing-seller">Seller: {listing.seller.businessName || listing.seller.name}</p>
+        ) : null}
         <div className="market-listing-footer">
           <span><MapPin aria-hidden="true" size={14} />{listing.location}</span>
           <Link aria-label={`Details for ${listing.title}`} href={`/listings/${listing.id}`}>

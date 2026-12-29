@@ -6,16 +6,18 @@ import { ArrowRight, Shapes } from "lucide-react";
 import { useEffect, useState } from "react";
 import { publicApiRequest } from "@/lib/public-api";
 import type { MarketplaceCategory } from "@/lib/marketplace-types";
+import { fetchListingCategories } from "@/lib/listing-categories";
 
 export function CategoryBrowser() {
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let active = true;
-    publicApiRequest<{ categories: MarketplaceCategory[] }>("/categories")
-      .then(({ categories: available }) => {
+    fetchListingCategories((path) => publicApiRequest<{ categories: MarketplaceCategory[] }>(path))
+      .then((available) => {
         if (active) {
           setCategories(available);
         }
@@ -33,7 +35,7 @@ export function CategoryBrowser() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [retryKey]);
 
   if (isLoading) {
     return (
@@ -44,7 +46,16 @@ export function CategoryBrowser() {
   }
 
   if (error) {
-    return <div className="market-message market-message-error" role="alert">{error}</div>;
+    return (
+      <div className="market-message market-message-error" role="alert">
+        <span>{error}</span>
+        <button className="market-action" onClick={() => {
+          setIsLoading(true);
+          setError("");
+          setRetryKey((key) => key + 1);
+        }} type="button">Try again</button>
+      </div>
+    );
   }
 
   if (categories.length === 0) {
