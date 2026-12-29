@@ -14,9 +14,10 @@ The client is a responsive Next.js App Router application using TypeScript, Tail
 
 ## Project status
 
-- **Live URL:** Not deployed.
+- **Live URL:** Not independently verified; Vercel project access/configuration is still required.
+- **Backend API:** https://bechedaw-api-x110.onrender.com. Its health and readiness endpoints returned HTTP 200 and reported MongoDB connected on 2026-12-29.
 - **Test credentials:** None configured. Admin setup is local and operator-controlled; no credentials are checked in.
-- **Git/commit history:** The public `main` branch is at 6 genuine commits after this status update. The PDF requires 20 meaningful client commits; that threshold is not met.
+- **Git/commit history:** The public `main` branch will contain 7 commits after this README status update. The PDF requires 20 meaningful client commits; that threshold is not met.
 - **Implemented:** Responsive public layout; BetterAuth registration/login/logout/session integration; buyer/seller role selection and protected pages; seller application status; browse/category/detail pages; seller listing management; admin category/listing/order/review/user/seller moderation; server-backed search; buyer wishlist, orders, in-app order notifications, Stripe checkout handoff, buyer/seller payment history, admin transaction management/refunds, buyer/seller/admin dashboards, analytics, Gemini shopping assistant, and profile settings. Earlier authenticated marketplace workflows were verified against MongoDB Atlas; Stripe Test Mode checkout, webhook, and refund flows were externally verified.
 - **Locally verified in the latest run (2026-12-29):** Client tests (6 passed), ESLint, standalone TypeScript check, and production build passed; offline production dependency audit reported zero vulnerabilities. Header search/account menu and custom 404 compile in the production build. Authenticated browser and responsive visual checks were not performed. Gemini live-provider verification is pending because no server key is configured.
 - **Pending:** Authenticated visual browser/responsive review and separate email/push notifications. The private GridFS upload/download flow was verified end-to-end against the isolated test database through authenticated API requests.
@@ -69,11 +70,11 @@ Buyer workflows use `/dashboard/user/orders`, `/dashboard/user/payments`, `/dash
 
 Seller applications upload PDF/JPG/PNG identity documents (5 MB maximum) to an authenticated API that validates file signatures and encrypts bytes before storing them in private MongoDB GridFS. Only administrators can download an application document through a no-store, authorization-checked endpoint. The complete GridFS flow was verified against the isolated test database through authenticated API requests, and temporary accounts/files were cleaned up. Product listing images currently use validated HTTP(S) URLs; upload/storage is not implemented. Authenticated pages and marketplace data require a live MongoDB database at runtime; they intentionally do not show fake success when storage is unavailable. The admin bootstrap was tested with temporary local credentials; those accounts were removed, and no demo credentials are configured.
 
-No demo account or live URL is configured yet. Do not share real account credentials in documentation.
+No demo account is configured. The frontend public URL is not verified. The backend health/readiness endpoints are live as documented above. Do not share real account credentials in documentation.
 
 ## Deployment and submission status
 
-Client repository: https://github.com/Junaid-redart/bechedaw-client. Server repository: https://github.com/Junaid-redart/bechedaw-server. The client main branch has 6 honest commits after this documentation update; the assignment's 20 meaningful client commit requirement is not met. The public website and Render API are not deployed or verified. Production configuration still requires separate production MongoDB access, production BetterAuth values, a production document-encryption key, Stripe Test Mode settings, and a Gemini API key. No local isolated-test database or local secret should be reused as production configuration. Admin access requires an operator-provisioned account; no admin email or password is embedded here.
+Client repository: https://github.com/Junaid-redart/bechedaw-client. Server repository: https://github.com/Junaid-redart/bechedaw-server. After this README update, client `main` has 7 commits; the assignment's 20 meaningful client commit requirement is not met. The Render API is live at https://bechedaw-api-x110.onrender.com; both health endpoints returned HTTP 200 and reported MongoDB connected on 2026-12-29. The frontend URL, Vercel project settings, public deployment protection, and live client/API integration are not verified. The client must set `NEXT_PUBLIC_API_BASE_URL` to the Render URL, and `BETTER_AUTH_URL` to the final HTTPS Vercel domain. `BETTER_AUTH_SECRET`, `MONGODB_URI`, and `MONGODB_DB_NAME` must remain private Vercel server variables. The same production MongoDB database must be used by the API and BetterAuth. No isolated-test DB or local secret should be reused as production configuration. Admin access requires an operator-provisioned account; no admin email or password is embedded here.
 
 ## Key npm packages
 
