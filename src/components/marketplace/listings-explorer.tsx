@@ -6,6 +6,7 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import { ListingCard, ListingCardSkeleton } from "./listing-card";
 import { publicApiRequest } from "@/lib/public-api";
 import type { MarketplaceCategory, PaginatedListings } from "@/lib/marketplace-types";
+import { getListingPriceRangeError } from "@/lib/listing-filter-validation";
 
 type Props = {
   initialCategoryId?: string;
@@ -66,6 +67,7 @@ function ListingsExplorerContent({
   });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filterError, setFilterError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   const searchKey = initialSearchKey;
 
@@ -123,6 +125,12 @@ function ListingsExplorerContent({
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const validationError = getListingPriceRangeError(filters.minPrice, filters.maxPrice);
+    if (validationError) {
+      setFilterError(validationError);
+      return;
+    }
+    setFilterError("");
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) {
       if (value.trim()) {
@@ -134,6 +142,12 @@ function ListingsExplorerContent({
     }
     params.delete("page");
     navigateTo(params);
+  }
+
+  function updatePriceFilter(field: "minPrice" | "maxPrice", value: string) {
+    const nextFilters = { ...filters, [field]: value };
+    setFilters(nextFilters);
+    setFilterError(getListingPriceRangeError(nextFilters.minPrice, nextFilters.maxPrice) ?? "");
   }
 
   function changePage(page: number) {
@@ -200,7 +214,8 @@ function ListingsExplorerContent({
             <span>Minimum price (BDT)</span>
             <input
               min="0"
-              onChange={(event) => setFilters({ ...filters, minPrice: event.target.value })}
+              aria-invalid={Boolean(filterError)}
+              onChange={(event) => updatePriceFilter("minPrice", event.target.value)}
               placeholder="0"
               step="0.01"
               type="number"
@@ -211,7 +226,8 @@ function ListingsExplorerContent({
             <span>Maximum price (BDT)</span>
             <input
               min="0"
-              onChange={(event) => setFilters({ ...filters, maxPrice: event.target.value })}
+              aria-invalid={Boolean(filterError)}
+              onChange={(event) => updatePriceFilter("maxPrice", event.target.value)}
               placeholder="Any"
               step="0.01"
               type="number"
@@ -237,6 +253,7 @@ function ListingsExplorerContent({
             </select>
           </label>
         </div>
+        {filterError ? <p className="market-message market-message-error" role="alert">{filterError}</p> : null}
         <button className="market-action market-action-primary" type="submit">Apply filters</button>
       </form>
 
