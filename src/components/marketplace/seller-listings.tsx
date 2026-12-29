@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
 import type { PaginatedListings } from "@/lib/marketplace-types";
-import { formatSellerListingDate, getSellerListingsRequestPath } from "@/lib/seller-listings-model";
+import { formatSellerListingDate, getSellerListingsRequestPath, type SellerListingStatusFilter } from "@/lib/seller-listings-model";
 import { formatPrice } from "./listing-card";
 
 const statusLabels: Record<string, string> = {
@@ -22,10 +22,13 @@ export function SellerListings() {
   const [deletingId, setDeletingId] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState<SellerListingStatusFilter>("all");
+  const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
 
   useEffect(() => {
     let active = true;
-    authenticatedApiRequest<PaginatedListings>(getSellerListingsRequestPath(page))
+    authenticatedApiRequest<PaginatedListings>(getSellerListingsRequestPath(page, status, appliedSearch))
       .then((response) => {
         if (active) {
           setResult(response);
@@ -47,10 +50,26 @@ export function SellerListings() {
     return () => {
       active = false;
     };
-  }, [page, refreshKey]);
+  }, [appliedSearch, page, refreshKey, status]);
 
   function refreshListings() {
     setError("");
+    setIsLoading(true);
+    setRefreshKey((current) => current + 1);
+  }
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPage(1);
+    setAppliedSearch(search.trim());
+    setIsLoading(true);
+  }
+
+  function clearFilters() {
+    setStatus("all");
+    setSearch("");
+    setAppliedSearch("");
+    setPage(1);
     setIsLoading(true);
     setRefreshKey((current) => current + 1);
   }
@@ -80,6 +99,28 @@ export function SellerListings() {
         </div>
         <Link className="market-action market-action-primary" href="/dashboard/seller/listings/create">Create listing</Link>
       </div>
+
+      <form aria-label="Filter your listings" className="seller-listing-filters" onSubmit={applyFilters}>
+        <label className="market-field" htmlFor="seller-listing-search">
+          <span>Search inventory</span>
+          <input id="seller-listing-search" maxLength={120} onChange={(event) => setSearch(event.target.value)} placeholder="Title or description" value={search} />
+        </label>
+        <label className="market-field" htmlFor="seller-listing-status">
+          <span>Listing status</span>
+          <select id="seller-listing-status" onChange={(event) => { setStatus(event.target.value as SellerListingStatusFilter); setPage(1); setIsLoading(true); }} value={status}>
+            <option value="all">All statuses</option>
+            <option value="pending">Awaiting review</option>
+            <option value="approved">Approved</option>
+            <option value="active">Active</option>
+            <option value="rejected">Rejected</option>
+            <option value="sold">Sold</option>
+          </select>
+        </label>
+        <div className="seller-listing-filter-actions">
+          <button className="market-action market-action-primary" type="submit">Search</button>
+          {status !== "all" || appliedSearch ? <button className="market-action" onClick={clearFilters} type="button">Clear filters</button> : null}
+        </div>
+      </form>
 
       {error ? (
         <div className="market-message market-message-error" role="alert">
@@ -138,9 +179,11 @@ export function SellerListings() {
         </>
       ) : (
         <div className="inventory-empty">
-          <p className="empty-title">Your listings will appear here.</p>
-          <p className="empty-copy">Create a listing to start the review process. Only approved listings are shown publicly.</p>
-          <Link className="market-action market-action-primary" href="/dashboard/seller/listings/create">Create your first listing</Link>
+          <p className="empty-title">{status !== "all" || appliedSearch ? "No listings match these filters." : "Your listings will appear here."}</p>
+          <p className="empty-copy">{status !== "all" || appliedSearch ? "Try another title or status, or clear the filters." : "Create a listing to start the review process. Only approved listings are shown publicly."}</p>
+          {status !== "all" || appliedSearch
+            ? <button className="market-action" onClick={clearFilters} type="button">Clear filters</button>
+            : <Link className="market-action market-action-primary" href="/dashboard/seller/listings/create">Create your first listing</Link>}
         </div>
       )}
     </section>
