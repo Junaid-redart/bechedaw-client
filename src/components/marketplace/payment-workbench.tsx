@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
 import type { PaymentRecordStatus, PaymentTransaction } from "@/lib/payment-types";
+import { getAdminPaymentDetailRows } from "@/lib/payment-view-model";
 
 const paymentStatusLabels: Record<PaymentRecordStatus, string> = {
   pending: "Awaiting confirmation",
@@ -165,6 +166,11 @@ export function AdminTransactions() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedPaymentId, setSelectedPaymentId] = useState("");
+  const [selectedPayment, setSelectedPayment] = useState<PaymentTransaction | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
+  const [detailRefreshKey, setDetailRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -199,6 +205,34 @@ export function AdminTransactions() {
     };
   }, [activeSearch, refreshKey, status]);
 
+  useEffect(() => {
+    if (!selectedPaymentId) {
+      return;
+    }
+    let active = true;
+    authenticatedApiRequest<{ payment: PaymentTransaction }>(
+      `/payments/admin/${encodeURIComponent(selectedPaymentId)}`,
+    )
+      .then(({ payment }) => {
+        if (active) setSelectedPayment(payment);
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setSelectedPayment(null);
+          setDetailError(requestError instanceof Error ? requestError.message : "Transaction details could not be loaded.");
+        }
+      })
+      .finally(() => {
+        if (active) setDetailLoading(false);
+      });
+    return () => { active = false; };
+  }, [detailRefreshKey, selectedPaymentId]);
+
+  function retryTransactions() {
+    setIsLoading(true);
+    setRefreshKey((current) => current + 1);
+  }
+
   async function refund(payment: PaymentTransaction) {
     if (!window.confirm(`Issue a full test-mode refund for ${formatAmount(payment.amount)}?`)) {
       return;
@@ -212,6 +246,7 @@ export function AdminTransactions() {
         refundStatus: string;
       }>(`/payments/admin/${encodeURIComponent(payment.id)}/refund`, { method: "POST" });
       setTransactions((current) => current?.map((record) => record.id === updated.id ? updated : record) ?? null);
+      setSelectedPayment((current) => current?.id === updated.id ? updated : current);
       setNotice(refundStatus === "succeeded"
         ? "Test refund completed and recorded."
         : `Stripe refund status: ${refundStatus}. The webhook will update the transaction when it completes.`);
@@ -246,7 +281,10 @@ export function AdminTransactions() {
         </label>
         <button className="market-action market-action-primary" type="submit">Search</button>
       </form>
-      {error ? <div className="market-message market-message-error" role="alert">{error}</div> : null}
+      {error ? <div className="market-message market-message-error" role="alert">
+        <span>{error}</span>
+        <button className="market-action" onClick={retryTransactions} type="button">Try again</button>
+      </div> : null}
       {notice ? <div className="market-message" role="status">{notice}</div> : null}
       {isLoading ? (
         <div aria-label="Loading transactions" className="dashboard-order-list">
@@ -255,7 +293,8 @@ export function AdminTransactions() {
       ) : transactions?.length ? (
         <div className="order-list">
           {transactions.map((payment) => (
-            <article className="order-list-card" key={payment.id}>
+            <div className="admin-transaction-entry" key={payment.id}>
+            <article className="order-list-card">
               <span className="order-list-copy">
                 <strong>{payment.order?.listingTitle ?? "Marketplace order"}</strong>
                 <small>{payment.buyer?.name ?? payment.buyerId} → {payment.seller?.name ?? payment.sellerId} · {formatAmount(payment.amount)} · {formatDate(payment.createdAt)}</small>
@@ -264,6 +303,27 @@ export function AdminTransactions() {
                 {payment.lastFailureCode ? <small>Last card attempt: {payment.lastFailureCode}</small> : null}
               </span>
               <span className={`market-status market-status-${payment.status}`}>{paymentStatusLabels[payment.status]}</span>
+              <div className="market-management-actions">
+                <button
+                  aria-controls={selectedPaymentId === payment.id ? `transaction-details-${payment.id}` : undefined}
+                  aria-expanded={selectedPaymentId === payment.id}
+                  className="market-action"
+                  onClick={() => {
+                    if (selectedPaymentId === payment.id) {
+                      setSelectedPaymentId("");
+                      setSelectedPayment(null);
+                      setDetailError("");
+                      return;
+                    }
+                    setDetailLoading(true);
+                    setDetailError("");
+                    setSelectedPayment(null);
+                    setSelectedPaymentId(payment.id);
+                  }}
+                  type="button"
+                >
+                  {selectedPaymentId === payment.id ? "Hide details" : "View details"}
+                </button>
               {payment.status === "paid" ? (
                 <button
                   className="market-action market-action-danger"
@@ -274,7 +334,28 @@ export function AdminTransactions() {
                   {workingPaymentId === payment.id ? "Processing…" : "Issue full refund"}
                 </button>
               ) : null}
+              </div>
             </article>
+            {selectedPaymentId === payment.id ? (
+              <section aria-label={`Transaction details ${payment.transactionId}`} className="phase7-detail-panel admin-transaction-details" id={`transaction-details-${payment.id}`}>
+                {detailLoading ? <div aria-label="Loading transaction details" className="dashboard-order-skeleton" /> : detailError ? (
+                  <div className="market-message market-message-error" role="alert">
+                    <span>{detailError}</span>
+                    <button className="market-action" onClick={() => {
+                      setDetailLoading(true);
+                      setDetailRefreshKey((current) => current + 1);
+                    }} type="button">Try again</button>
+                  </div>
+                ) : selectedPayment ? (
+                  <div className="phase7-detail-grid">
+                    {getAdminPaymentDetailRows(selectedPayment).map(({ label, value }) => (
+                      <p key={label}><strong>{label}</strong><span>{value}</span></p>
+                    ))}
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+            </div>
           ))}
         </div>
       ) : !error ? (

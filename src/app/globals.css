@@ -3140,6 +3140,20 @@ textarea {
   margin-top: 24px;
 }
 
+.admin-transaction-entry {
+  display: grid;
+  min-width: 0;
+  gap: 0;
+}
+
+.admin-transaction-details {
+  margin: 0 16px 8px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 0 0 9px 9px;
+  background: var(--white);
+}
+
 .order-list-card {
   text-decoration: none;
 }
@@ -3507,6 +3521,11 @@ textarea {
   .order-detail-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .admin-transaction-details {
+    margin-inline: 8px;
+    padding: 14px;
   }
 
   .order-list-main {

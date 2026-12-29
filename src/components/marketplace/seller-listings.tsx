@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
 import type { PaginatedListings } from "@/lib/marketplace-types";
+import { getSellerListingsRequestPath } from "@/lib/seller-listings-model";
 import { formatPrice } from "./listing-card";
 
 const statusLabels: Record<string, string> = {
@@ -20,13 +21,15 @@ export function SellerListings() {
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let active = true;
-    authenticatedApiRequest<PaginatedListings>("/listings/seller/mine?limit=48&status=all")
+    authenticatedApiRequest<PaginatedListings>(getSellerListingsRequestPath(page))
       .then((response) => {
         if (active) {
           setResult(response);
+          if (response.pagination.page !== page) setPage(response.pagination.page);
           setError("");
         }
       })
@@ -44,7 +47,7 @@ export function SellerListings() {
     return () => {
       active = false;
     };
-  }, [refreshKey]);
+  }, [page, refreshKey]);
 
   function refreshListings() {
     setError("");
@@ -88,6 +91,7 @@ export function SellerListings() {
           {Array.from({ length: 3 }, (_, index) => <div aria-hidden="true" className="market-category-skeleton" key={index} />)}
         </div>
       ) : result?.items.length ? (
+        <>
         <div className="market-management-list">
           {result.items.map((listing) => (
             <article className="market-management-card" key={listing.id}>
@@ -114,6 +118,24 @@ export function SellerListings() {
             </article>
           ))}
         </div>
+        {result.pagination.totalPages > 1 ? (
+          <nav aria-label="Seller listing pages" className="market-pagination">
+            <button
+              className="market-action"
+              disabled={!result.pagination.hasPreviousPage}
+              onClick={() => { setIsLoading(true); setPage((current) => current - 1); }}
+              type="button"
+            >Previous</button>
+            <span>Page {result.pagination.page} of {result.pagination.totalPages} · {result.pagination.total} listings</span>
+            <button
+              className="market-action"
+              disabled={!result.pagination.hasNextPage}
+              onClick={() => { setIsLoading(true); setPage((current) => current + 1); }}
+              type="button"
+            >Next</button>
+          </nav>
+        ) : null}
+        </>
       ) : (
         <div className="inventory-empty">
           <p className="empty-title">Your listings will appear here.</p>
