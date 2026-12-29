@@ -7,6 +7,7 @@ import { ListingCard, ListingCardSkeleton } from "./listing-card";
 import { publicApiRequest } from "@/lib/public-api";
 import type { MarketplaceCategory, PaginatedListings } from "@/lib/marketplace-types";
 import { getListingPriceRangeError, hasAppliedListingFilters } from "@/lib/listing-filter-validation";
+import { fetchListingCategories } from "@/lib/listing-categories";
 
 type Props = {
   initialCategoryId?: string;
@@ -53,6 +54,7 @@ function ListingsExplorerContent({
   const [results, setResults] = useState<PaginatedListings>(emptyResult);
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
   const [categoriesError, setCategoriesError] = useState("");
+  const [categoryRetryKey, setCategoryRetryKey] = useState(0);
   const [filters, setFilters] = useState(() => {
     const query = new URLSearchParams(initialSearchKey);
     return {
@@ -74,10 +76,11 @@ function ListingsExplorerContent({
 
   useEffect(() => {
     let active = true;
-    publicApiRequest<{ categories: MarketplaceCategory[] }>("/categories")
-      .then(({ categories: available }) => {
+    fetchListingCategories(publicApiRequest<{ categories: MarketplaceCategory[] }>)
+      .then((available) => {
         if (active) {
           setCategories(available);
+          setCategoriesError("");
         }
       })
       .catch(() => {
@@ -88,7 +91,12 @@ function ListingsExplorerContent({
     return () => {
       active = false;
     };
-  }, []);
+  }, [categoryRetryKey]);
+
+  function retryCategories() {
+    setCategoriesError("");
+    setCategoryRetryKey((current) => current + 1);
+  }
 
   useEffect(() => {
     let active = true;
@@ -179,7 +187,12 @@ function ListingsExplorerContent({
             <X aria-hidden="true" size={16} /> Clear
           </button>
         </div>
-        {categoriesError ? <p className="market-filter-warning" role="status">{categoriesError}</p> : null}
+        {categoriesError ? (
+          <div className="market-filter-warning" role="status">
+            <span>{categoriesError}</span>
+            <button className="market-action" onClick={retryCategories} type="button">Retry categories</button>
+          </div>
+        ) : null}
         <label className="market-field market-field-search">
           <span>Search listings</span>
           <span className="market-search-input">

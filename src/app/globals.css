@@ -1682,10 +1682,19 @@ textarea {
 }
 
 .market-filter-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin: -7px 0 0;
   color: #80551c;
   font-size: 11px;
   line-height: 1.5;
+}
+
+.market-filter-warning .market-action {
+  padding: 6px 9px;
+  font-size: 10px;
 }
 
 .market-field {
