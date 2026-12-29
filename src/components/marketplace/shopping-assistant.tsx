@@ -2,19 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { authenticatedApiRequest } from "@/lib/authenticated-api";
+import { requestAssistantAnswer, type AssistantRecommendation } from "@/lib/shopping-assistant-model";
 import { formatPrice } from "./listing-card";
-
-interface AssistantRecommendation {
-  id: string;
-  href: string;
-  title: string;
-  price: number;
-  condition: string;
-  location: string;
-  category: string;
-  sellerName: string;
-}
 
 interface AssistantMessage {
   id: string;
@@ -22,6 +11,11 @@ interface AssistantMessage {
   content: string;
   recommendations?: AssistantRecommendation[];
   categorySuggestions?: Array<{ id: string; name: string }>;
+}
+
+interface FailedAssistantRequest {
+  message: string;
+  history: Array<{ role: "user" | "assistant"; content: string }>;
 }
 
 const suggestedQuestions = [
@@ -35,34 +29,22 @@ export function ShoppingAssistant() {
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
+  const [failedRequest, setFailedRequest] = useState<FailedAssistantRequest | null>(null);
 
-  async function sendMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const message = input.trim();
-    if (message.length < 2 || isSending) {
-      return;
+  async function askAssistant(request: FailedAssistantRequest, appendUserMessage: boolean) {
+    if (isSending) return;
+    if (appendUserMessage) {
+      setMessages((current) => [...current, {
+        id: globalThis.crypto.randomUUID(),
+        role: "user",
+        content: request.message,
+      }]);
     }
-
-    const history = messages.slice(-8).map(({ role, content }) => ({ role, content }));
-    const userMessage: AssistantMessage = {
-      id: globalThis.crypto.randomUUID(),
-      role: "user",
-      content: message,
-    };
-    setMessages((current) => [...current, userMessage]);
-    setInput("");
     setIsSending(true);
     setError("");
 
     try {
-      const result = await authenticatedApiRequest<{
-        answer: string;
-        recommendations: AssistantRecommendation[];
-        categorySuggestions: Array<{ id: string; name: string }>;
-      }>("/assistant", {
-        method: "POST",
-        body: JSON.stringify({ message, history }),
-      });
+      const result = await requestAssistantAnswer(request.message, request.history);
       setMessages((current) => [...current, {
         id: globalThis.crypto.randomUUID(),
         role: "assistant",
@@ -70,11 +52,22 @@ export function ShoppingAssistant() {
         recommendations: result.recommendations,
         categorySuggestions: result.categorySuggestions,
       }]);
+      setFailedRequest(null);
     } catch (requestError) {
+      setFailedRequest(request);
       setError(requestError instanceof Error ? requestError.message : "The assistant could not respond. Please try again.");
     } finally {
       setIsSending(false);
     }
+  }
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const message = input.trim();
+    if (message.length < 2 || isSending) return;
+    const history = messages.slice(-8).map(({ role, content }) => ({ role, content }));
+    setInput("");
+    await askAssistant({ message, history }, true);
   }
 
   return (
@@ -98,6 +91,12 @@ export function ShoppingAssistant() {
         ) : messages.map((message) => (
           <article className={`assistant-message assistant-message-${message.role}`} key={message.id}>
             <p>{message.content}</p>
+            {message.role === "assistant" && message.content.startsWith("I couldn't match your request to an eligible listing.") ? (
+              <div className="assistant-empty-results" role="status">
+                <strong>No eligible listings matched.</strong>
+                <span>Try a different product term, location, or budget. Recommendations come from current approved listings.</span>
+              </div>
+            ) : null}
             {message.recommendations?.length ? (
               <div className="assistant-recommendations">
                 {message.recommendations.map((listing) => (
@@ -124,7 +123,16 @@ export function ShoppingAssistant() {
         {isSending ? <p className="assistant-pending" role="status">Finding a helpful answer…</p> : null}
       </div>
 
-      {error ? <p className="assistant-error" role="alert">{error}</p> : null}
+      {error ? (
+        <div className="assistant-error-panel" role="alert">
+          <p className="assistant-error">{error}</p>
+          {failedRequest ? (
+            <button className="market-action" disabled={isSending} onClick={() => void askAssistant(failedRequest, false)} type="button">
+              {isSending ? "Retrying…" : "Retry request"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <form className="assistant-form" onSubmit={sendMessage}>
         <label htmlFor="assistant-message">Your question</label>
