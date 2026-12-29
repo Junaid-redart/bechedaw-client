@@ -5,6 +5,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
 import type { MarketplaceOrder, OrderStatus } from "@/lib/order-types";
+import {
+  getOrderHistoryRequestPath,
+  hasOrderHistoryFilters,
+  type OrderStatusFilter,
+  type PaymentStatusFilter,
+} from "@/lib/order-history-model";
 import { formatPrice } from "./listing-card";
 
 const statusLabels: Record<OrderStatus, string> = {
@@ -28,17 +34,26 @@ export function OrderHistory({
   detailBasePath: string;
 }) {
   const [orders, setOrders] = useState<MarketplaceOrder[] | null>(null);
+  const [pagination, setPagination] = useState<{ page: number; totalPages: number; total: number; hasPreviousPage: boolean; hasNextPage: boolean } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
-  const endpoint = mode === "buyer" ? "/orders/mine" : "/orders/sales";
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState<OrderStatusFilter>("all");
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatusFilter>("all");
+  const endpoint = getOrderHistoryRequestPath(mode, page, status, paymentStatus);
 
   useEffect(() => {
     let active = true;
-    authenticatedApiRequest<{ items: MarketplaceOrder[] }>(endpoint)
-      .then(({ items }) => {
+    authenticatedApiRequest<{
+      items: MarketplaceOrder[];
+      pagination: { page: number; totalPages: number; total: number; hasPreviousPage: boolean; hasNextPage: boolean };
+    }>(endpoint)
+      .then(({ items, pagination: resultPagination }) => {
         if (active) {
           setOrders(items);
+          setPagination(resultPagination);
+          if (resultPagination.page !== page) setPage(resultPagination.page);
           setError("");
         }
       })
@@ -56,46 +71,69 @@ export function OrderHistory({
     return () => {
       active = false;
     };
-  }, [endpoint, refreshKey]);
+  }, [endpoint, page, refreshKey]);
 
   function retry() {
     setIsLoading(true);
     setRefreshKey((current) => current + 1);
   }
 
+  function clearFilters() {
+    setStatus("all");
+    setPaymentStatus("all");
+    setPage(1);
+    setIsLoading(true);
+    setRefreshKey((current) => current + 1);
+  }
+
+  const filters = (
+    <OrderHistoryFilters
+      mode={mode}
+      onClear={clearFilters}
+      onPaymentStatusChange={(value) => { setPaymentStatus(value); setPage(1); setIsLoading(true); }}
+      onStatusChange={(value) => { setStatus(value); setPage(1); setIsLoading(true); }}
+      paymentStatus={paymentStatus}
+      status={status}
+    />
+  );
+
   if (isLoading) {
-    return <div aria-label="Loading orders" className="dashboard-order-list">
+    return <section className="order-history">{filters}<div aria-label="Loading orders" className="dashboard-order-list">
       {Array.from({ length: 3 }, (_, index) => <div aria-hidden="true" className="dashboard-order-skeleton" key={index} />)}
-    </div>;
+    </div></section>;
   }
   if (error || !orders) {
-    return <div className="market-message market-message-error" role="alert">
+    return <section className="order-history">{filters}<div className="market-message market-message-error" role="alert">
       <span>{error || "Your orders are unavailable."}</span>
       <button className="market-action" onClick={retry} type="button">Try again</button>
-    </div>;
+    </div></section>;
   }
   if (orders.length === 0) {
-    return <div className="inventory-empty">
-      <p className="empty-title">{mode === "buyer" ? "No purchases yet." : "No sales orders yet."}</p>
+    return <section className="order-history">{filters}<div className="inventory-empty">
+      <p className="empty-title">{hasOrderHistoryFilters(status, paymentStatus) ? "No orders match these filters." : mode === "buyer" ? "No purchases yet." : "No sales orders yet."}</p>
       <p className="empty-copy">
-        {mode === "buyer"
-          ? "Orders for available listings will be tracked here."
-          : "Orders placed for your listings will appear here for confirmation."}
+        {hasOrderHistoryFilters(status, paymentStatus)
+          ? "Change the status filters to see other orders."
+          : mode === "buyer"
+            ? "Orders for available listings will be tracked here."
+            : "Orders placed for your listings will appear here for confirmation."}
       </p>
-      {mode === "buyer" ? <Link className="market-action market-action-primary" href="/browse">Browse listings</Link> : null}
-    </div>;
+      {hasOrderHistoryFilters(status, paymentStatus)
+        ? <button className="market-action" onClick={clearFilters} type="button">Clear filters</button>
+        : mode === "buyer" ? <Link className="market-action market-action-primary" href="/browse">Browse listings</Link> : null}
+    </div></section>;
   }
 
   return (
-    <div className="order-list">
+    <section className="order-history">
+      {filters}
+      <div className="order-list" aria-live="polite">
       {orders.map((order) => (
         <article className="order-list-card" key={order.id}>
           <Link className="order-list-main" href={`${detailBasePath}/${order.id}`}>
             <span className="order-list-copy">
               <strong>{order.listing.title}</strong>
-              <small>
-                {mode === "seller" ? `Buyer: ${order.buyer?.name ?? "Community buyer"} · ` : ""}
-                {formatDate(order.createdAt)} · {formatPrice(order.amount)}
+              <small>                {mode === "seller" ? `Buyer: ${order.buyer?.name ?? "Community buyer"} | ` : ""}                {formatDate(order.createdAt)} | {formatPrice(order.amount)}
               </small>
               <small>Payment: {order.paymentStatus}</small>
             </span>
@@ -108,6 +146,49 @@ export function OrderHistory({
           ) : null}
         </article>
       ))}
+      </div>
+      {pagination && pagination.totalPages > 1 ? (
+        <nav aria-label="Order history pages" className="market-pagination">
+          <button className="market-action" disabled={!pagination.hasPreviousPage} onClick={() => { setPage(page - 1); setIsLoading(true); }} type="button">Previous</button>          <span>Page {pagination.page} of {pagination.totalPages} | {pagination.total} orders</span>
+          <button className="market-action" disabled={!pagination.hasNextPage} onClick={() => { setPage(page + 1); setIsLoading(true); }} type="button">Next</button>
+        </nav>
+      ) : null}
+    </section>
+  );
+}
+
+function OrderHistoryFilters({
+  mode,
+  status,
+  paymentStatus,
+  onStatusChange,
+  onPaymentStatusChange,
+  onClear,
+}: {
+  mode: "buyer" | "seller";
+  status: OrderStatusFilter;
+  paymentStatus: PaymentStatusFilter;
+  onStatusChange: (value: OrderStatusFilter) => void;
+  onPaymentStatusChange: (value: PaymentStatusFilter) => void;
+  onClear: () => void;
+}) {
+  return (
+    <div aria-label="Filter order history" className="order-history-filters" role="group">
+      <label className="market-field" htmlFor={`${mode}-order-status`}>
+        <span>Order status</span>
+        <select id={`${mode}-order-status`} onChange={(event) => onStatusChange(event.target.value as OrderStatusFilter)} value={status}>
+          <option value="all">All order statuses</option>
+          {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      <label className="market-field" htmlFor={`${mode}-payment-status`}>
+        <span>Payment status</span>
+        <select id={`${mode}-payment-status`} onChange={(event) => onPaymentStatusChange(event.target.value as PaymentStatusFilter)} value={paymentStatus}>
+          <option value="all">All payment statuses</option>
+          {(["unpaid", "pending", "paid", "failed", "cancelled", "refunded"] as const).map((value) => <option key={value} value={value}>{value}</option>)}
+        </select>
+      </label>
+      {hasOrderHistoryFilters(status, paymentStatus) ? <button className="market-action" onClick={onClear} type="button">Clear filters</button> : null}
     </div>
   );
 }
@@ -271,8 +352,7 @@ export function OrderDetails({
           {order.listing.images[0]
             ? <div className="order-detail-image"><Image alt={order.listing.title} fill sizes="160px" src={order.listing.images[0]} unoptimized /></div>
             : null}
-          <div>
-            <p>{order.listing.categoryName ?? "Marketplace"} · {order.listing.condition} · {order.listing.location}</p>
+          <div>            <p>{order.listing.categoryName ?? "Marketplace"} | {order.listing.condition} | {order.listing.location}</p>
             <strong>{formatPrice(order.amount)}</strong>
             <p>Placed {formatDate(order.createdAt)}</p>
           </div>

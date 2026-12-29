@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --conditions=react-server --import tsx --test tests/registration-validation.test.ts tests/header-navigation.test.ts tests/payment-view-model.test.ts tests/seller-listings-model.test.ts tests/api-response.test.ts tests/dashboard-navigation.test.ts tests/dashboard-monthly-chart.test.ts tests/seller-application-model.test.ts tests/shopping-assistant-model.test.ts tests/responsive-layout.test.ts tests/listing-gallery-model.test.ts tests/listing-filter-validation.test.ts tests/listing-categories.test.ts",
+    "test": "node --conditions=react-server --import tsx --test tests/registration-validation.test.ts tests/header-navigation.test.ts tests/payment-view-model.test.ts tests/seller-listings-model.test.ts tests/api-response.test.ts tests/dashboard-navigation.test.ts tests/dashboard-monthly-chart.test.ts tests/seller-application-model.test.ts tests/shopping-assistant-model.test.ts tests/responsive-layout.test.ts tests/listing-gallery-model.test.ts tests/listing-filter-validation.test.ts tests/listing-categories.test.ts tests/order-history-model.test.ts",
     "auth:create-admin": "node --conditions=react-server --import tsx scripts/create-admin.ts"
   },
   "dependencies": {

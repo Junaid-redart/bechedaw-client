@@ -3496,6 +3496,35 @@ textarea {
   margin-top: 24px;
 }
 
+.order-history {
+  display: grid;
+  gap: 18px;
+}
+
+.order-history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.order-history-filters .market-field {
+  min-width: 170px;
+  flex: 1 1 180px;
+}
+
+.order-history-filters select {
+  width: 100%;
+}
+
+.order-history > .market-pagination {
+  flex-wrap: wrap;
+}
+
 .admin-transaction-entry {
   display: grid;
   min-width: 0;
