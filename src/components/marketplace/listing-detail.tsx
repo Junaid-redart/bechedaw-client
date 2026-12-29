@@ -8,6 +8,7 @@ import { formatPrice } from "./listing-card";
 import { publicApiRequest } from "@/lib/public-api";
 import { getListingGallery } from "@/lib/listing-gallery-model";
 import type { MarketplaceListing } from "@/lib/marketplace-types";
+import { getSellerRatingLabel, parseSellerRatingSummary, type SellerRatingSummary } from "@/lib/seller-rating-model";
 import { BuyNowPanel } from "./buy-now-panel";
 
 const conditionLabels: Record<MarketplaceListing["condition"], string> = {
@@ -22,6 +23,11 @@ export function ListingDetail({ listingId }: { listingId: string }) {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sellerRating, setSellerRating] = useState<
+    | { sellerId: string; status: "loaded"; value: SellerRatingSummary }
+    | { sellerId: string; status: "unavailable" }
+    | null
+  >(null);
 
   useEffect(() => {
     let active = true;
@@ -45,6 +51,23 @@ export function ListingDetail({ listingId }: { listingId: string }) {
       active = false;
     };
   }, [listingId]);
+
+  const sellerId = listing?.seller?.id;
+  useEffect(() => {
+    if (!sellerId) return;
+    let active = true;
+    publicApiRequest<unknown>(`/reviews/sellers/${encodeURIComponent(sellerId)}/summary`)
+      .then((response) => {
+        const value = parseSellerRatingSummary(response);
+        if (active) setSellerRating(value ? { sellerId, status: "loaded", value } : { sellerId, status: "unavailable" });
+      })
+      .catch(() => {
+        if (active) setSellerRating({ sellerId, status: "unavailable" });
+      });
+    return () => {
+      active = false;
+    };
+  }, [sellerId]);
 
   if (isLoading) {
     return (
@@ -117,7 +140,15 @@ export function ListingDetail({ listingId }: { listingId: string }) {
             <span className="market-seller-icon"><ShieldCheck aria-hidden="true" size={20} /></span>
             <span>
               <strong>{listing.seller?.businessName || listing.seller?.name || "Community seller"}</strong>
-              <small>Verified marketplace seller</small>
+              <small>
+                {!sellerId
+                  ? "Seller rating unavailable right now."
+                  : sellerRating?.sellerId !== sellerId
+                  ? "Loading seller rating…"
+                  : sellerRating.status === "loaded"
+                    ? getSellerRatingLabel(sellerRating.value)
+                    : "Seller rating unavailable right now."}
+              </small>
             </span>
           </div>
           <BuyNowPanel listing={listing} />
