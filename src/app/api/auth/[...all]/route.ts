@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MAX_REGISTRATION_BYTES = 16 * 1024;
 
-const registrationSchema = z.object({
+export const registrationSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254),
   password: z.string()
@@ -14,12 +14,12 @@ const registrationSchema = z.object({
     .max(128)
     .regex(/[a-z]/, "Password must include a lowercase letter.")
     .regex(/[A-Z]/, "Password must include an uppercase letter."),
-  image: z.string().url().max(2048).optional(),
+  image: z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.string().url().max(2048).optional()),
   callbackURL: z.string().url().optional(),
   rememberMe: z.boolean().optional(),
   registrationType: z.enum(["buyer", "seller"]).optional(),
-  businessName: z.string().trim().max(120).optional(),
-  businessDescription: z.string().trim().max(1000).optional(),
+  businessName: z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.string().trim().max(120).optional()),
+  businessDescription: z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.string().trim().max(1000).optional()),
 }).strict().superRefine((registration, context) => {
   if (registration.registrationType === "seller") {
     if (!registration.businessName || registration.businessName.length < 2) {
@@ -36,10 +36,16 @@ const registrationSchema = z.object({
         message: "Add at least 10 characters describing your business.",
       });
     }
+  } else if (registration.businessName !== undefined || registration.businessDescription !== undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["registrationType"],
+      message: "Seller business information is only accepted for seller registration.",
+    });
   }
 });
 
-async function validateEmailRegistration(request: Request): Promise<Response | undefined> {
+async function validateEmailRegistration(request: Request): Promise<Request | Response> {
   let body: unknown;
   try {
     const declaredLength = Number(request.headers.get("content-length"));
@@ -69,10 +75,11 @@ async function validateEmailRegistration(request: Request): Promise<Response | u
   if (!result.success) {
     return Response.json({
       error: "VALIDATION_ERROR",
-      message: "Check the registration fields and try again.",
+      message: result.error.issues[0]?.message ?? "Check the registration fields and try again.",
       issues: result.error.issues.map(({ path, message }) => ({ path, message })),
     }, { status: 400 });
   }
+  return new Request(request, { body: JSON.stringify(result.data) });
 }
 
 type AuthMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
@@ -81,10 +88,11 @@ function createHandler(method: AuthMethod) {
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     if (method === "POST" && url.pathname.endsWith("/sign-up/email")) {
-      const validationResponse = await validateEmailRegistration(request);
-      if (validationResponse) {
-        return validationResponse;
+      const validatedRequest = await validateEmailRegistration(request);
+      if (validatedRequest instanceof Response) {
+        return validatedRequest;
       }
+      return toNextJsHandler(getAuth())[method](validatedRequest);
     }
 
     return toNextJsHandler(getAuth())[method](request);
