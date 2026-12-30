@@ -1,6 +1,7 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { z } from "zod";
-import { getAuth } from "@/lib/auth";
+import { getAuth, validateAuthConfiguration } from "@/lib/auth";
+import { connectToMongo } from "@/lib/mongodb";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -122,6 +123,23 @@ function safeFailureResponse(status: number, code: string | undefined, requestId
   return Response.json({ code: safeCode, message, requestId }, { status });
 }
 
+function databaseUnavailableResponse(requestId: string): Response {
+  return withRequestId(Response.json({
+    code: "DATABASE_UNAVAILABLE",
+    message: `Authentication is temporarily unavailable. Please try again later. Reference ID: ${requestId}`,
+    requestId,
+  }, { status: 503 }), requestId);
+}
+
+async function connectOrRespondUnavailable(requestId: string): Promise<Response | undefined> {
+  try {
+    await connectToMongo();
+    return undefined;
+  } catch {
+    return databaseUnavailableResponse(requestId);
+  }
+}
+
 function getThrownFailure(error: unknown): { status: number; code: string; category: string } {
   const errorName = error instanceof Error ? error.name : "";
   if (errorName === "MongoServerSelectionError" || errorName === "MongoNetworkError" || errorName === "MongoServerError") {
@@ -139,6 +157,20 @@ function createHandler(method: AuthMethod) {
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     if (method !== "POST" || !url.pathname.endsWith("/sign-up/email")) {
+      validateAuthConfiguration();
+      const requestId = crypto.randomUUID();
+      const unavailableResponse = await connectOrRespondUnavailable(requestId);
+      if (unavailableResponse) {
+        console.error("bechedaw_auth", JSON.stringify({
+          requestId,
+          path: url.pathname,
+          method,
+          status: 503,
+          code: "DATABASE_UNAVAILABLE",
+          category: "database_unavailable",
+        }));
+        return unavailableResponse;
+      }
       return toNextJsHandler(getAuth())[method](request);
     }
 
@@ -150,6 +182,18 @@ function createHandler(method: AuthMethod) {
         return withRequestId(validatedRequest, requestId);
       }
 
+      validateAuthConfiguration();
+      const unavailableResponse = await connectOrRespondUnavailable(requestId);
+      if (unavailableResponse) {
+        console.warn("bechedaw_registration", JSON.stringify({
+          requestId,
+          path: url.pathname,
+          status: 503,
+          code: "DATABASE_UNAVAILABLE",
+          category: "database_unavailable",
+        }));
+        return unavailableResponse;
+      }
       const response = await toNextJsHandler(getAuth())[method](validatedRequest);
       if (response.status < 400) return withRequestId(response, requestId);
 

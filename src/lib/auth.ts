@@ -25,6 +25,10 @@ function getAuthConfiguration() {
   return { baseURL: parsedBaseURL.origin, secret };
 }
 
+export function validateAuthConfiguration(): void {
+  getAuthConfiguration();
+}
+
 function createAuth() {
   const { baseURL, secret } = getAuthConfiguration();
   const mongoClient = getMongoClient();

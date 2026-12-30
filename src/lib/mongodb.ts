@@ -4,6 +4,7 @@ import { MongoClient } from "mongodb";
 
 declare global {
   var __bechedawMongoClient: MongoClient | undefined;
+  var __bechedawMongoConnection: Promise<MongoClient> | undefined;
 }
 
 export function getMongoClient(): MongoClient {
@@ -19,6 +20,26 @@ export function getMongoClient(): MongoClient {
   }
 
   return globalThis.__bechedawMongoClient;
+}
+
+/**
+ * Explicitly establish the shared connection before Better Auth initializes
+ * its MongoDB adapter. Cache concurrent attempts, but clear failed attempts so
+ * a later serverless invocation can retry with the same MongoClient.
+ */
+export function connectToMongo(): Promise<MongoClient> {
+  const existingConnection = globalThis.__bechedawMongoConnection;
+  if (existingConnection) return existingConnection;
+
+  const client = getMongoClient();
+  const connection = client.connect().catch((error: unknown) => {
+    if (globalThis.__bechedawMongoConnection === connection) {
+      globalThis.__bechedawMongoConnection = undefined;
+    }
+    throw error;
+  });
+  globalThis.__bechedawMongoConnection = connection;
+  return connection;
 }
 
 export function getMongoDatabase() {
