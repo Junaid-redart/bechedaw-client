@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { authenticatedApiRequest } from "@/lib/authenticated-api";
+import { getRegistrationErrorMessage } from "@/lib/registration-error";
 
 type RegistrationType = "buyer" | "seller";
 
@@ -142,7 +143,7 @@ export function RegistrationForm() {
       });
 
       if (result.error) {
-        setError(result.error.message || "Your account could not be created.");
+        setError(result.error.message || getRegistrationErrorMessage(result.error.code, result.error.status));
         return;
       }
 

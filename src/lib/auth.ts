@@ -4,6 +4,7 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { jwt } from "better-auth/plugins";
 import { getMongoClient, getMongoDatabase } from "./mongodb";
+import { getRegistrationRoleData } from "./registration-role";
 
 function getAuthConfiguration() {
   const baseURL = process.env.BETTER_AUTH_URL?.trim();
@@ -33,6 +34,7 @@ function createAuth() {
     appName: "Bechedaw",
     baseURL,
     secret,
+    logger: { disabled: true },
     trustedOrigins: [baseURL],
     database: mongodbAdapter(database, {
       client: mongoClient,
@@ -103,8 +105,7 @@ function createAuth() {
             return {
               data: {
                 ...user,
-                role: isSellerRegistration ? "seller" : "user",
-                sellerStatus: isSellerRegistration ? "pending" : "none",
+                ...getRegistrationRoleData(isSellerRegistration === true),
                 isBanned: false,
               },
             };

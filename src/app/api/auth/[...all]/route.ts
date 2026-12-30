@@ -82,20 +82,87 @@ async function validateEmailRegistration(request: Request): Promise<Request | Re
   return new Request(request, { body: JSON.stringify(result.data) });
 }
 
+function readSafeAuthCode(body: unknown): string | undefined {
+  if (!body || typeof body !== "object") return undefined;
+  const value = (body as Record<string, unknown>).code;
+  return typeof value === "string" && /^[A-Z0-9_]{1,80}$/.test(value) ? value : undefined;
+}
+
+function classifyAuthFailure(status: number, code?: string): string {
+  if (code === "USER_ALREADY_EXISTS" || code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") return "duplicate_email";
+  if (code === "FAILED_TO_CREATE_USER") return "account_creation";
+  if (status >= 500) return "auth_internal";
+  return "auth_rejected";
+}
+
+function publicAuthMessage(status: number, code?: string): string {
+  if (code === "USER_ALREADY_EXISTS" || code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
+    return "An account with this email already exists. Try signing in instead.";
+  }
+  if (code === "INVALID_EMAIL") return "Enter a valid email address.";
+  if (code === "PASSWORD_TOO_SHORT") return "Choose a longer password.";
+  if (code === "FAILED_TO_CREATE_USER" || status >= 500) {
+    return "Registration is temporarily unavailable. Please try again later.";
+  }
+  return "Check your registration details and try again.";
+}
+
+function withRequestId(response: Response, requestId: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set("x-request-id", requestId);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+function safeFailureResponse(status: number, code: string | undefined, requestId: string): Response {
+  const safeCode = code ?? (status >= 500 ? "AUTH_INTERNAL_ERROR" : "AUTH_REQUEST_REJECTED");
+  const baseMessage = publicAuthMessage(status, code);
+  const message = status >= 500 || code === "FAILED_TO_CREATE_USER"
+    ? `${baseMessage} Reference ID: ${requestId}`
+    : baseMessage;
+  return Response.json({ code: safeCode, message, requestId }, { status });
+}
+
+function getThrownFailure(error: unknown): { status: number; code: string; category: string } {
+  const errorName = error instanceof Error ? error.name : "";
+  if (errorName === "MongoServerSelectionError" || errorName === "MongoNetworkError" || errorName === "MongoServerError") {
+    return { status: 503, code: "DATABASE_UNAVAILABLE", category: "database_unavailable" };
+  }
+  if (error instanceof Error && /must be configured|must use HTTPS/.test(error.message)) {
+    return { status: 503, code: "AUTH_CONFIGURATION_ERROR", category: "auth_configuration" };
+  }
+  return { status: 500, code: "AUTH_INTERNAL_ERROR", category: "auth_internal" };
+}
+
 type AuthMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 function createHandler(method: AuthMethod) {
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
-    if (method === "POST" && url.pathname.endsWith("/sign-up/email")) {
-      const validatedRequest = await validateEmailRegistration(request);
-      if (validatedRequest instanceof Response) {
-        return validatedRequest;
-      }
-      return toNextJsHandler(getAuth())[method](validatedRequest);
+    if (method !== "POST" || !url.pathname.endsWith("/sign-up/email")) {
+      return toNextJsHandler(getAuth())[method](request);
     }
 
-    return toNextJsHandler(getAuth())[method](request);
+    const requestId = crypto.randomUUID();
+    try {
+      const validatedRequest = await validateEmailRegistration(request);
+      if (validatedRequest instanceof Response) {
+        console.warn("bechedaw_registration", JSON.stringify({ requestId, path: url.pathname, status: validatedRequest.status, code: "VALIDATION_ERROR", category: "validation" }));
+        return withRequestId(validatedRequest, requestId);
+      }
+
+      const response = await toNextJsHandler(getAuth())[method](validatedRequest);
+      if (response.status < 400) return withRequestId(response, requestId);
+
+      const body = await response.clone().json().catch(() => undefined);
+      const code = readSafeAuthCode(body);
+      const category = classifyAuthFailure(response.status, code);
+      console.warn("bechedaw_registration", JSON.stringify({ requestId, path: url.pathname, status: response.status, code: code ?? "UNKNOWN_AUTH_ERROR", category }));
+      return withRequestId(safeFailureResponse(response.status, code, requestId), requestId);
+    } catch (error) {
+      const failure = getThrownFailure(error);
+      console.error("bechedaw_registration", JSON.stringify({ requestId, path: url.pathname, status: failure.status, code: failure.code, category: failure.category }));
+      return withRequestId(safeFailureResponse(failure.status, failure.code, requestId), requestId);
+    }
   };
 }
 

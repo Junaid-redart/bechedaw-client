@@ -101,3 +101,63 @@ test("registration rejects client attempts to submit a privileged role", () => {
 test("buyer registration rejects seller-only fields", () => {
   assert.equal(parseRegistration({ ...validBuyer, businessName: "Shop" }).success, false);
 });
+
+test("missing Better Auth configuration returns a safe correlated response", async () => {
+  const previous = {
+    url: process.env.BETTER_AUTH_URL,
+    secret: process.env.BETTER_AUTH_SECRET,
+    mongo: process.env.MONGODB_URI,
+  };
+  delete process.env.BETTER_AUTH_URL;
+  delete process.env.BETTER_AUTH_SECRET;
+  delete process.env.MONGODB_URI;
+  globalThis.__bechedawAuth = undefined;
+
+  try {
+    const response = await submitRegistration(validBuyer);
+    const body = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(body.code, "AUTH_CONFIGURATION_ERROR");
+    assert.equal(response.headers.get("x-request-id"), body.requestId);
+    assert.match(body.message, /Registration is temporarily unavailable/);
+    assert.match(body.message, /Reference ID:/);
+  } finally {
+    if (previous.url === undefined) delete process.env.BETTER_AUTH_URL;
+    else process.env.BETTER_AUTH_URL = previous.url;
+    if (previous.secret === undefined) delete process.env.BETTER_AUTH_SECRET;
+    else process.env.BETTER_AUTH_SECRET = previous.secret;
+    if (previous.mongo === undefined) delete process.env.MONGODB_URI;
+    else process.env.MONGODB_URI = previous.mongo;
+    globalThis.__bechedawAuth = undefined;
+  }
+});
+
+test("unavailable local MongoDB returns a safe correlated account creation error", async () => {
+  const previous = {
+    url: process.env.BETTER_AUTH_URL,
+    secret: process.env.BETTER_AUTH_SECRET,
+    mongo: process.env.MONGODB_URI,
+  };
+  process.env.BETTER_AUTH_URL = "http://localhost:3000";
+  process.env.BETTER_AUTH_SECRET = "test-only-secret-with-at-least-32-characters";
+  process.env.MONGODB_URI = "mongodb://127.0.0.1:1";
+  globalThis.__bechedawAuth = undefined;
+
+  try {
+    const response = await submitRegistration(validBuyer);
+    const body = await response.json();
+    assert.ok(response.status >= 400);
+    assert.ok(["FAILED_TO_CREATE_USER", "DATABASE_UNAVAILABLE", "AUTH_INTERNAL_ERROR"].includes(body.code));
+    assert.equal(response.headers.get("x-request-id"), body.requestId);
+    assert.match(body.message, /Reference ID:/);
+    assert.doesNotMatch(JSON.stringify(body), /mongodb:\/\/|test-only-secret/);
+  } finally {
+    if (previous.url === undefined) delete process.env.BETTER_AUTH_URL;
+    else process.env.BETTER_AUTH_URL = previous.url;
+    if (previous.secret === undefined) delete process.env.BETTER_AUTH_SECRET;
+    else process.env.BETTER_AUTH_SECRET = previous.secret;
+    if (previous.mongo === undefined) delete process.env.MONGODB_URI;
+    else process.env.MONGODB_URI = previous.mongo;
+    globalThis.__bechedawAuth = undefined;
+  }
+});
