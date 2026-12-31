@@ -18,7 +18,7 @@ const navigation = [
 function Brand() {
   return (
     <Link aria-label="Bechedaw home" className="brand" href="/">
-      <span className="brand-name">bechedaw</span>
+      <span className="brand-name">Bechedaw</span>
     </Link>
   );
 }
