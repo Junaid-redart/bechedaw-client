@@ -1,4 +1,4 @@
-import { authenticatedApiRequest } from "./authenticated-api";
+import { authenticatedApiRequest, type AuthenticatedApiRequestOptions } from "./authenticated-api";
 
 export interface AssistantRecommendation {
   id: string;
@@ -17,7 +17,13 @@ export interface AssistantApiResponse {
   categorySuggestions: Array<{ id: string; name: string }>;
 }
 
-export type AssistantApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+export type AssistantApiRequest = <T>(
+  path: string,
+  init?: RequestInit,
+  options?: AuthenticatedApiRequestOptions,
+) => Promise<T>;
+
+const assistantRequestTimeoutMs = 150_000;
 
 export function requestAssistantAnswer(
   message: string,
@@ -27,7 +33,7 @@ export function requestAssistantAnswer(
   return request<AssistantApiResponse>("/assistant", {
     method: "POST",
     body: JSON.stringify({ message, history }),
-  });
+  }, { timeoutMs: assistantRequestTimeoutMs });
 }
 
 export function hasAssistantSearchResults(response: AssistantApiResponse): boolean {

@@ -5,10 +5,12 @@ import { hasAssistantSearchResults, requestAssistantAnswer, type AssistantApiRes
 test("assistant request sends the natural-language prompt and bounded conversation history to the backend", async () => {
   let path = "";
   let init: RequestInit | undefined;
+  let options: { timeoutMs?: number } | undefined;
   const expected: AssistantApiResponse = { answer: "No matching listing.", recommendations: [], categorySuggestions: [] };
-  const request = async <T>(requestPath: string, requestInit?: RequestInit): Promise<T> => {
+  const request = async <T>(requestPath: string, requestInit?: RequestInit, requestOptions?: { timeoutMs?: number }): Promise<T> => {
     path = requestPath;
     init = requestInit;
+    options = requestOptions;
     return expected as T;
   };
 
@@ -19,6 +21,7 @@ test("assistant request sends the natural-language prompt and bounded conversati
     message: "used camera in Dhaka",
     history: [{ role: "user", content: "under 20000 BDT" }],
   });
+  assert.equal(options?.timeoutMs, 150_000);
   assert.deepEqual(result, expected);
 });
 

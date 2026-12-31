@@ -7,9 +7,14 @@ type ApiErrorResponse = {
   message?: string;
 };
 
+export interface AuthenticatedApiRequestOptions {
+  timeoutMs?: number;
+}
+
 export async function authenticatedApiRequest<T>(
   path: string,
   init: RequestInit = {},
+  options: AuthenticatedApiRequestOptions = {},
 ): Promise<T> {
   const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "");
   if (!baseURL) {
@@ -29,10 +34,11 @@ export async function authenticatedApiRequest<T>(
 
   const requestController = new AbortController();
   let timedOut = false;
+  const timeoutMs = options.timeoutMs ?? 20_000;
   const timeoutId = setTimeout(() => {
     timedOut = true;
     requestController.abort();
-  }, 20_000);
+  }, timeoutMs);
   const onExternalAbort = () => requestController.abort(init.signal?.reason);
   if (init.signal?.aborted) onExternalAbort();
   else init.signal?.addEventListener("abort", onExternalAbort, { once: true });
