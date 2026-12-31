@@ -1,14 +1,29 @@
 import type { Metadata } from "next";
-import { FeatureNotice } from "@/components/shared/feature-notice";
+import { Mail } from "lucide-react";
 
 export const metadata: Metadata = { title: "Contact" };
 
 export default function ContactPage() {
   return (
-    <FeatureNotice
-      description="The support contact form will be added with the account and notification workflows. No unmonitored email address or phone number is published."
-      eyebrow="We’re here to help"
-      title="Contact Bechedaw"
-    />
+    <main className="page-shell container-shell contact-page">
+      <p className="eyebrow">We’re here to help</p>
+      <h1>Contact Bechedaw</h1>
+      <div className="contact-content">
+        <section className="contact-intro">
+          <h2>A direct line to our team</h2>
+          <p>
+            Have a question about using the marketplace? Send us an email and include a few details so we can
+            understand how to help.
+          </p>
+        </section>
+        <section aria-label="Email contact" className="contact-card">
+          <span aria-hidden="true" className="contact-icon"><Mail size={21} strokeWidth={1.8} /></span>
+          <div>
+            <p className="contact-label">Email</p>
+            <a href="mailto:junaidrashid534@gmail.com">junaidrashid534@gmail.com</a>
+          </div>
+        </section>
+      </div>
+    </main>
   );
 }

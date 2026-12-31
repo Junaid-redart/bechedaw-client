@@ -22,6 +22,7 @@ export function SiteFooter() {
           <h3>Bechedaw</h3>
           <Link href="/about">About us</Link>
           <Link href="/contact">Contact</Link>
+          <a className="footer-email" href="mailto:junaidrashid534@gmail.com">junaidrashid534@gmail.com</a>
           <Link href="/terms">Terms of use</Link>
         </nav>
         <div className="footer-newsletter">
@@ -38,11 +39,6 @@ export function SiteFooter() {
       </div>
       <div className="container-shell footer-bottom">
         <span>© {new Date().getFullYear()} Bechedaw.com. Made for the next chapter.</span>
-        <div aria-label="Social links" className="footer-socials">
-          <span>Follow along</span>
-          <span>Instagram · soon</span>
-          <span>X · soon</span>
-        </div>
       </div>
     </footer>
   );
