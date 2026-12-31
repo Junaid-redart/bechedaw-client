@@ -1,89 +1,151 @@
-# Bechedaw Client
+# Bechedaw.com — Community Buy & Sell Marketplace
 
-The client is the public and authenticated web application for Bechedaw.com, a community marketplace for buying and selling pre-owned goods.
+Bechedaw is a full-stack, role-based marketplace for buying and selling pre-owned goods. Buyers can find and evaluate local listings, sellers can manage approved inventory and sales, and administrators oversee seller applications, listings, transactions, and platform activity.
 
-The client is a responsive Next.js App Router application using TypeScript, Tailwind CSS, a shadcn/ui setup, Lucide icons, and Framer Motion.
+## Live project and repositories
 
-## Project layout
+- **Live website:** [https://bechedaw-client-lovat.vercel.app](https://bechedaw-client-lovat.vercel.app)
+- **Backend API:** [https://bechedaw-api-x110.onrender.com](https://bechedaw-api-x110.onrender.com)
+- **Client repository:** [Junaid-redart/bechedaw-client](https://github.com/Junaid-redart/bechedaw-client)
+- **Server repository:** [Junaid-redart/bechedaw-server](https://github.com/Junaid-redart/bechedaw-server)
 
-- `src/app/` contains public routes, the role-protected dashboard pages, and the BetterAuth API handler.
-- `src/components/auth/`, `src/components/layout/`, and `src/components/marketplace/` contain reusable forms, site chrome, dashboards, and workflows.
-- `src/lib/` contains auth/session helpers, typed API clients, and shared domain types.
-- `tests/` contains client-side/server-route validation tests; `public/` contains static assets.
-- `.env.example` is the placeholder template; never replace it with populated values in source control.
+The client and server are separate Git repositories. The root project README is outside both repositories; this client README is the main assignment and submission guide. See [server/README.md](../server/README.md) for backend-specific routes, environment setup, and payment details.
 
-## Project status
+## Roles and approval rules
 
-- **Live URL:** https://bechedaw-client-lovat.vercel.app. On 2026-12-29 after the homepage fix push, `/`, `/browse`, `/categories`, and `/login` returned HTTP 200. The served homepage JavaScript included the new genuine-empty-state copy. This confirms the code is served publicly, but the Vercel dashboard deployment status and exact deployed source SHA remain unavailable.
-- **Backend API:** https://bechedaw-api-x110.onrender.com. Its health and readiness endpoints returned HTTP 200 and reported MongoDB connected on 2026-12-29.
-- **Test credentials:** None configured. Admin setup is local and operator-controlled; no credentials are checked in.
-- **Git/commit history:** Homepage implementation commit `bf4e7477e46b7a4ca7dcdea9c09953d5ed045c20` is on the existing `main`; a following README-only status update is also pushed. Local `main` matches GitHub `main`. There are 21 meaningful implementation commits, excluding initial import, documentation-only, merge, and trivial commits; the assignment threshold is met.
-- **Implemented:** Responsive public layout; BetterAuth registration/login/logout/session integration; buyer/seller role selection and protected pages; seller application status; browse/category/detail pages with selectable photos and delivered-review seller ratings; seller listing management with status/search filters; admin category/listing/order/review/user/seller moderation; server-backed search; buyer wishlist, paginated/filterable buyer and seller orders, in-app order notifications, Stripe checkout handoff, buyer/seller payment history, admin transaction management/refunds, buyer/seller/admin dashboards, analytics, Gemini shopping assistant, and profile settings. Earlier authenticated marketplace workflows were verified against MongoDB Atlas; Stripe Test Mode checkout, webhook, and refund flows were externally verified.
-- **Locally verified (2026-12-29):** Client tests (54 passed), ESLint, standalone TypeScript check, and production build passed. Homepage tests cover featured priority, public-listing fallback, genuine empty results, and API failures. The production APIs currently return zero featured listings, zero public listings, and zero active categories; the UI keeps a genuine empty state until real records are available.
-- **Pending:** No authenticated role account was available for a live assistant success or signed-in buyer/seller/admin workflow. User reports `GEMINI_API_KEY` is present in Render; its value was not inspected. Google currently documents `gemini-helium` as stable and supporting structured output, but live generation is not verified. Exact latest Vercel deployment status/source SHA and signed-in responsive visuals remain unverified. Earlier Stripe Test Mode and isolated GridFS verification are documented in prior project records; no payment was run in this pass.
+- **Buyer (User):** Browse and search public listings, save items, place and track orders, use checkout, and review eligible delivered orders.
+- **Seller:** Register as a seller or apply from an existing account. An administrator must approve the seller application before seller-only tools are available. Sellers can manage their listings and sales after approval. Listings remain subject to admin review before appearing in the public marketplace. Seller accounts can also use buyer features.
+- **Admin:** Review seller applications and listings; manage users, sellers, categories, orders, reviews, and payment records; and view platform analytics.
 
-## Local development
+Role and ownership checks are enforced by the backend. A protected page being visible or hidden in the client does not grant or remove API authorization.
+
+## Features
+
+- Responsive marketplace browsing with category pages, listing details, search, filters, sorting, and pagination.
+- Buyer wishlist, order history, checkout, payment history, profile settings, and order-eligible reviews.
+- Seller application status, inventory management, sales and purchase views, and seller analytics.
+- Admin dashboards for seller applications, users, listings, categories, orders, reviews, and transactions.
+- Moderation and approval workflow for sellers and public listings.
+- Bechedaw Assistant for platform questions and product discovery using marketplace data. Gemini access is configured on the backend; live provider availability depends on server configuration.
+- In-app notifications and loading, empty, validation, and error states.
+
+Product listing photos use validated public HTTP(S) URLs; product image upload to owned storage is not implemented. Seller application documents use a separate authenticated backend upload and private storage flow.
+
+Common signed-in client routes include `/dashboard/user/orders`, `/dashboard/user/payments`, `/dashboard/user/wishlist`, `/dashboard/user/reviews`, `/dashboard/user/assistant`, and `/dashboard/user/profile`. Approved sellers also use `/dashboard/seller/sales`, `/dashboard/seller/payments`, `/dashboard/seller/purchases`, and `/dashboard/seller/profile`. Admin tools are under `/dashboard/admin`.
+
+## Technology stack and relevant npm packages
+
+- **Client:** Next.js App Router, React, TypeScript, Tailwind CSS, Better Auth with the MongoDB adapter, and responsive dashboard components.
+- **Server:** Express, TypeScript, MongoDB, Better Auth-compatible JWT verification, Stripe, and Google Gemini integration.
+- **Client packages:** `next`, `react`, `react-dom`, `better-auth`, `mongodb`, `@base-ui/react`, `framer-motion`, `lucide-react`, `zod`, `tailwindcss`, `typescript`, and `eslint`.
+- **Server packages:** `express`, `mongodb`, `better-auth`, `jose`, `stripe`, `@google/genai`, `zod`, `cors`, `helmet`, `express-rate-limit`, `typescript`, and `tsx`.
+
+The package manifests contain the complete dependency lists and versions.
+
+## Local installation and setup
+
+Use Node.js 20.9 or newer and npm. Use a MongoDB database you control. Never configure local development or tests with production credentials or a production database.
+
+The repositories can be checked out into sibling `client` and `server` directories:
 
 ```powershell
+New-Item -ItemType Directory Bechedaw
+Set-Location .\Bechedaw
+git clone https://github.com/Junaid-redart/bechedaw-client.git client
+git clone https://github.com/Junaid-redart/bechedaw-server.git server
+```
+
+Create private environment files from the templates. Do not add populated environment files to Git:
+
+```powershell
+Set-Location .\server
+Copy-Item .env.example .env
+npm install
+```
+
+Set the server variable names listed below for the dedicated local database and any local integrations you intend to use. Start the API in this terminal:
+
+```powershell
+npm run dev
+```
+
+In a second terminal, configure and start the client:
+
+```powershell
+Set-Location .\Bechedaw\client
 Copy-Item .env.example .env.local
 npm install
 npm run dev
 ```
 
-Configure `NEXT_PUBLIC_API_BASE_URL`, `BETTER_AUTH_URL`, a private random `BETTER_AUTH_SECRET` (minimum 32 characters), and the same `MONGODB_URI`/`MONGODB_DB_NAME` used by the API. BetterAuth and the API must connect to the same database. `NEXT_PUBLIC_API_BASE_URL` is an endpoint, not a credential. Run MongoDB and the server separately; see `../server/README.md`.
+Set the client variable names listed below. Open `http://localhost:3000`. The API health endpoints are `/api/health` and `/api/health/ready` on the configured API port; the local default is `4000`. The ready endpoint requires MongoDB connectivity. Better Auth and the Express API must use the same intended database settings.
 
-The client environment template uses placeholder values only. Configure `NEXT_PUBLIC_API_BASE_URL` for the API endpoint, `BETTER_AUTH_URL` for the client origin, and the server-side `BETTER_AUTH_SECRET`, `MONGODB_URI`, and `MONGODB_DB_NAME` for BetterAuth. The Next.js server uses MongoDB directly for BetterAuth; it cannot be omitted from the Vercel server environment in the current architecture. Those secrets/settings must never use a `NEXT_PUBLIC_` prefix. Do not place Stripe or Gemini credentials in the client environment.
+## Environment variable names
 
-From the project root, `.\scripts\configure-atlas.ps1` can securely prompt for an Atlas URI, ping it before writing configuration, generate local secrets, and create both ignored env files. It refuses to overwrite existing env files.
+Variable names only are listed here. Store values in ignored private local files or the appropriate host configuration. Do not place server secrets in client-exposed `NEXT_PUBLIC_*` variables.
 
-Generate secrets locally (do not paste the output into source control):
+**Client (`client/.env.local`, from `client/.env.example`):**
 
-```powershell
-node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
-```
+- `NEXT_PUBLIC_API_BASE_URL`
+- `BETTER_AUTH_URL`
+- `BETTER_AUTH_SECRET`
+- `MONGODB_URI`
+- `MONGODB_DB_NAME`
 
-### Initial administrator
+The Next.js server uses MongoDB for Better Auth, so the server-side MongoDB and auth variables are required by that part of the client application. `NEXT_PUBLIC_API_BASE_URL` is the API endpoint setting, not an API secret.
 
-The bootstrap command creates an administrator only from an operator-supplied account/password or promotes an existing active buyer after verifying that buyer's password. It refuses to run when an administrator already exists and clears the bootstrap session. Set the values only in the current PowerShell process; do not write them to a committed file:
+**Server (`server/.env`, from `server/.env.example`):**
 
-```powershell
-$env:ADMIN_BOOTSTRAP_NAME = Read-Host "Administrator name"
-$env:ADMIN_BOOTSTRAP_EMAIL = Read-Host "Administrator email"
-$securePassword = Read-Host -AsSecureString "Administrator password"
-$env:ADMIN_BOOTSTRAP_PASSWORD = [System.Net.NetworkCredential]::new("", $securePassword).Password
-npm run auth:create-admin
-Remove-Item Env:ADMIN_BOOTSTRAP_NAME, Env:ADMIN_BOOTSTRAP_EMAIL, Env:ADMIN_BOOTSTRAP_PASSWORD
-```
+- `PORT`
+- `CLIENT_ORIGIN`
+- `MONGODB_URI`
+- `MONGODB_DB_NAME`
+- `BETTER_AUTH_JWKS_URL`
+- `BETTER_AUTH_ISSUER`
+- `BETTER_AUTH_AUDIENCE`
+- `SELLER_DOCUMENT_ENCRYPTION_KEY`
+- `STRIPE_SECRET_KEY`
+- `STRIPE_WEBHOOK_SECRET`
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL`
 
-Run this in `client/` with MongoDB running and `.env.local` configured. The command needs BetterAuth/MongoDB settings from `.env.local`. It does not create GitHub repositories or deploy anything.
+Stripe and Gemini settings are provider-specific. Keep their secrets on the server; use Stripe Test Mode for evaluation. Do not copy environment values into this README, source files, or public logs.
 
-## Available commands
+## Verified package commands
 
-- `npm run dev` — local Next.js development server.
-- `npm run build` — production build.
-- `npm run start` — serve the production build.
-- `npm run lint` — run ESLint.
-- `npm test` — run the complete client Node test suite.
-- `npm run auth:create-admin` — securely create/promote the initial administrator.
+Run each command from the indicated repository directory. The commands below match the current `package.json` scripts. The client does not define a `typecheck` script; its direct TypeScript check is shown separately.
 
-Buyer workflows use `/dashboard/user/orders`, `/dashboard/user/payments`, `/dashboard/user/wishlist`, `/dashboard/user/reviews`, `/dashboard/user/assistant`, and `/dashboard/user/profile`. Approved sellers manage sales at `/dashboard/seller/sales`, payment history at `/dashboard/seller/payments`, purchases at `/dashboard/seller/purchases`, and business details at `/dashboard/seller/profile`. Admin dashboards and management tools are under `/dashboard/admin`, including order/user search, status and date filters, complete order details, and full refunds through the existing test-mode payment workflow. Admin analytics and orders are fetched from role-protected API routes. Orders reserve one approved listing at a time; the backend enforces ownership and lifecycle transitions. Stripe and Gemini secrets remain server-only, and payment success is shown only after a verified webhook updates the order.
+| Repository | Command | Purpose |
+| --- | --- | --- |
+| Client | `npm run dev` | Start the Next.js development server. |
+| Client | `npm run build` | Create the production build. |
+| Client | `npm start` | Serve a previously created production build. |
+| Client | `npm run lint` | Run ESLint. |
+| Client | `npm test` | Run the client test files selected by the package script. |
+| Client | `npx tsc --noEmit -p tsconfig.json` | Run TypeScript directly; this is not a package script. |
+| Server | `npm run dev` | Start the API in watch mode. |
+| Server | `npm run build` | Compile the server TypeScript. |
+| Server | `npm start` | Start the compiled API. |
+| Server | `npm run typecheck` | Run the TypeScript no-emit check. |
+| Server | `npm test` | Build and run the server Node test suite. Any database integration test must use a dedicated isolated test database, never production or shared data. |
+| Server | `npm run test:integration` | Build and run the order integration test against its configured database. Use only a disposable isolated test database. |
 
-Seller applications upload PDF/JPG/PNG identity documents (5 MB maximum) to an authenticated API that validates file signatures and encrypts bytes before storing them in private MongoDB GridFS. Only administrators can download an application document through a no-store, authorization-checked endpoint. The complete GridFS flow was verified against the isolated test database through authenticated API requests, and temporary accounts/files were cleaned up. Product listing images currently use validated HTTP(S) URLs; upload/storage is not implemented. Authenticated pages and marketplace data require a live MongoDB database at runtime; they intentionally do not show fake success when storage is unavailable. The admin bootstrap was tested with temporary local credentials; those accounts were removed, and no demo credentials are configured.
+The client also defines `npm run auth:create-admin` for local administrator bootstrap. It is not an examiner-account workflow; use it only with a dedicated local database, never production or shared data.
 
-No demo account is configured. The frontend is publicly available at https://bechedaw-client-lovat.vercel.app; public routes and unauthenticated protected-route redirects were verified on 2026-12-29. The Render backend health/readiness and CORS from the Vercel origin were also verified. Signed-in role workflows need safe operator-provided test accounts. Do not share real account credentials in documentation.
+For that local-only bootstrap, the client script accepts `ADMIN_BOOTSTRAP_NAME`, `ADMIN_BOOTSTRAP_EMAIL`, and `ADMIN_BOOTSTRAP_PASSWORD` in the current process environment. The documented utility refuses to run when an administrator already exists; it may create an administrator or promote an existing active buyer after verifying that buyer's password. Set values privately, do not save them in a project file or shell history, and clear the process variables after running the command. Never use this utility against production or a shared database.
 
-## Deployment and submission status
+## Evaluation accounts
 
-Seller inventory uses backend pagination and exposes page controls so listings beyond the first page remain reachable. Each row includes its creation date alongside price, status, and view count. Admin transaction search uses server-side status/search/pagination filters; rows open details through the existing admin-only payment detail endpoint and include retry states. The test-mode refund action continues to use the authenticated API client. The client suite covers seller inventory query/date handling, transaction query construction, and detail presentation.
+No dedicated Buyer, Seller, or Admin evaluation credentials are documented in the project files. Do not use production administrator credentials or assume an existing production account is an evaluation account. The project owner must privately provide or provision dedicated evaluation accounts in an authorized evaluation environment before replacing these placeholders.
 
-Client repository: https://github.com/Junaid-redart/bechedaw-client. Server repository: https://github.com/Junaid-redart/bechedaw-server. Client main has 21 meaningful implementation commits. The live homepage serves the homepage fallback code, but the exact Vercel deployment SHA is unverified. Read-only public route checks returned 200 and unauthenticated protected routes redirected to login. Valid-account role workflows still need safe operator-provided test accounts. Do not reuse isolated-test data or local secrets. Admin access requires an operator-provisioned account; no admin email or password is embedded here.
+| Role | Evaluation email | Evaluation password | Access note |
+| --- | --- | --- | --- |
+| Buyer | `[owner to provide privately]` | `[owner to provide privately]` | Use normal registration/sign-in and buyer features. |
+| Seller | `[owner to provide privately]` | `[owner to provide privately]` | Seller application and admin approval are required before seller tools are available. Listing approval is required before public display. |
+| Admin | `[owner to provide privately]` | `[owner to provide privately]` | Use a dedicated evaluation admin account, never production administrator credentials. |
 
-Seller inventory uses backend pagination and exposes page controls so listings beyond the first page remain reachable. Each row includes its creation date alongside price, status, and view count. Admin transaction rows open details through the existing admin-only payment detail endpoint and include retry states; the transaction summary filter and test-mode refund action continue to use the authenticated API client. The client suite covers seller inventory query/date handling and transaction detail presentation.
+## Submission notes
 
-## Key npm packages
-
-- `next`, `react`, `react-dom`, `typescript`
-- `tailwindcss`, `@tailwindcss/turbopack`
-- `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`
-- `framer-motion`, `lucide-react`, `better-auth`, `mongodb`, `zod`, `dotenv`
-- `eslint`, `eslint-config-next`
+- The assignment submission asks for an Admin email and password, live site, and GitHub repositories. Admin evaluation credentials are not safely documented, so those credential fields remain placeholders pending owner input.
+- Public route availability does not by itself verify authenticated role workflows, provider configuration, or the exact source revision deployed by the hosts. Confirm those separately before submission.
+- The original `Assignment-10_CAT_0004-MS.pdf` was not available in the project workspace during this README update. The available extracted assignment text was used as a reference; compare the final guide against the original PDF before submission.
